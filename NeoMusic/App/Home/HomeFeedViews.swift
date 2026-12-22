@@ -519,13 +519,22 @@ private struct NeoMusicHomeCoverCard: View {
                 }
             } label: {
                 VStack(alignment: .leading, spacing: 6) {
-                    HostedLibraryCardArtwork(
-                        sources: sources,
-                        sourceID: sourceID,
-                        cornerRadius: DesignTokens.Radius.card
-                    ) {
-                        ArtworkView(artwork: item.artwork, contentID: sourceID, cornerRadius: 0, showsBorder: false)
-                            .environment(\.nativeArtworkSurfaceEnabled, false)
+                    // Play-in-place cards never zoom from the cover; skip
+                    // the UIKit-hosted artwork surface navigation needs.
+                    Group {
+                        if case .navigate = item.action {
+                            HostedLibraryCardArtwork(
+                                sources: sources,
+                                sourceID: sourceID,
+                                cornerRadius: DesignTokens.Radius.card
+                            ) {
+                                ArtworkView(artwork: item.artwork, contentID: sourceID, cornerRadius: 0, showsBorder: false)
+                                    .environment(\.nativeArtworkSurfaceEnabled, false)
+                            }
+                        } else {
+                            ArtworkView(artwork: item.artwork, contentID: sourceID, cornerRadius: 0, showsBorder: false)
+                                .environment(\.nativeArtworkSurfaceEnabled, false)
+                        }
                     }
                     .frame(width: coverSize, height: coverSize)
                     .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.card))

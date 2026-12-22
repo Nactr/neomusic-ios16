@@ -4,6 +4,13 @@ import FrontAMPopup
 import SwiftUI
 
 struct PlayerPopup: ViewModifier {
+    // Plain reference, not @EnvironmentObject: this modifier wraps the
+    // whole tab tree and only reads isPlaying/isLoading once when the
+    // volume-session task starts (its id does not include them).
+    // Observing PlayerState here re-ran this body — and diffed the
+    // wrapped tabs — on every playback publish. The popup bar and
+    // expanded content observe PlayerState themselves.
+    let player: PlayerState
     @Binding var isPresented: Bool
     let isSuppressed: Bool
     let onClose: () -> Void
@@ -15,7 +22,6 @@ struct PlayerPopup: ViewModifier {
     @Environment(\.artworkLoadAction) private var loadArtwork
     @Environment(\.immersiveCollectionDetailEnabled) private var immersiveModeEnabled
     @Environment(\.scenePhase) private var scenePhase
-    @EnvironmentObject private var player: PlayerState
     @EnvironmentObject private var library: PlayerLyricsController
 
     private var volumeSessionTaskID: Bool { isPresented && scenePhase == .active }

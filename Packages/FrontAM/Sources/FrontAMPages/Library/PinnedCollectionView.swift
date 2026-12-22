@@ -532,7 +532,7 @@ private struct PinnedCellContent: View {
     private var artwork: some View {
         Group {
             if let avatar = item.artistAvatar { ArtistAvatar(source: avatar, identity: item.pinnedArtistIdentity) }
-            else { ArtworkView(artwork: item.artwork, contentID: item.id, onCoverSize: { coverSize = $0 }) }
+            else { ArtworkView(artwork: item.artwork, contentID: item.id, onCoverSize: { if coverSize != $0 { coverSize = $0 } }) }
         }
     }
 
@@ -547,7 +547,7 @@ private struct PinnedCellContent: View {
                 Circle().fill(Color(.systemBackground))
             }
         }
-        .shadow(color: .black.opacity(0.18), radius: 3, y: 2)
+        .shadow(color: ProcessInfo.processInfo.isLowPowerModeEnabled ? .clear : .black.opacity(0.18), radius: 3, y: 2)
     }
 
     var body: some View {

@@ -12,7 +12,13 @@ struct AppShell<Library: View>: View {
     let nowPlaying: NowPlayingModel?
     @ObservedObject var playlistLibrary: PlaylistLibrary
     @ObservedObject var toasts: LibraryToastCenter
-    @ObservedObject var referencePlayer: PlayerState
+    // Not @ObservedObject: the shell only injects the player into the
+    // environment; it never reads playback state. Observing it
+    // re-evaluated the whole tab tree on every PlayerState publish
+    // (track/isPlaying/loading changes). The mini bar, expanded player
+    // and transport controls observe PlayerState directly, so the
+    // play/pause icon still refreshes.
+    let referencePlayer: PlayerState
     @ObservedObject var referenceLibrary: ReferenceLibrary
     let makePlayerActions: (@escaping (LibraryRoute, LibraryNavigationPreview?) -> Void, (() -> Void)?) -> PlayerActions
     var isInitialContentReady = true
@@ -105,7 +111,7 @@ struct AppShell<Library: View>: View {
             .playlistEditSheet(playlistLibrary, songs: playlistEditorSongs, colorScheme: presentationColorScheme)
             .downloadRemovalConfirmation(colorScheme: presentationColorScheme)
             .modifier(ClearQueueConfirmation(player: nowPlaying, colorScheme: presentationColorScheme))
-            .modifier(PlayerPopup(isPresented: $isPlayerPresented, isSuppressed: !isInitialContentReady,
+            .modifier(PlayerPopup(player: referencePlayer, isPresented: $isPlayerPresented, isSuppressed: !isInitialContentReady,
                                   onClose: popupClosed, barColorScheme: chromeColorScheme,
                                   toasts: toasts, openToastRoute: { openFromPlayer($0, nil) },
                                   onPresentationColorSchemeChange: { playerPresentationColorScheme = $0 }))

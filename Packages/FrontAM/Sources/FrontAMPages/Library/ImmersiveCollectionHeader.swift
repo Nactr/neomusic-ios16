@@ -37,6 +37,7 @@ private struct ImmersiveCollectionArtworkLayer<Content: View>: View {
     @FrontAMObservedOptionalObject var scroll: PlaylistScrollDistance?
     let reduceMotion: Bool
     let content: Content
+    @ObservedObject private var lowPower = LowPowerModeMonitor.shared
 
     var body: some View {
         let metrics = ImmersiveHeaderScrollMetrics(
@@ -49,7 +50,10 @@ private struct ImmersiveCollectionArtworkLayer<Content: View>: View {
                     content
                         .aspectRatio(1, contentMode: .fill)
                         .offset(y: metrics.parallaxOffset)
-                        .blur(radius: metrics.blurRadius)
+                        // Low Power: no realtime blur over scrolling header
+                        // artwork; the opacity fade and page-background
+                        // gradient overlay below carry the transition.
+                        .blur(radius: lowPower.isEnabled ? 0 : metrics.blurRadius)
                         .opacity(metrics.opacity)
                 }
             }

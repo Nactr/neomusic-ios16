@@ -34,7 +34,12 @@ import FrontAMPlayer
         let playbackGeneration: UInt64
         let isLoading: Bool
         let issue: String?
-        let duration: Double
+        /// Whole seconds: streaming duration refines sub-second as more
+        /// of the file is probed, and each refinement forwarded a
+        /// PlayerState publish (mini bar + hosted expanded player).
+        /// Labels render mm:ss and progress reads the timeline anchor
+        /// directly, so sub-second changes need no forward.
+        let durationSeconds: Int
         let isShuffled: Bool
         let repeatMode: NowPlayingModel.RepeatMode
         let isCrossfadeEnabled: Bool
@@ -55,7 +60,7 @@ import FrontAMPlayer
             playbackGeneration = model.playbackGeneration
             isLoading = model.isLoading
             issue = model.errorMessage
-            duration = model.duration
+            durationSeconds = model.duration.isFinite ? Int(max(0, model.duration)) : 0
             isShuffled = model.isShuffled
             repeatMode = model.repeatMode
             isCrossfadeEnabled = model.isCrossfadeEnabled

@@ -23,7 +23,8 @@ public struct LibraryStatusMessage: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        // Static solid instead of realtime material blur over scrolling rows.
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
         .sheet(isPresented: $showsDetails) {

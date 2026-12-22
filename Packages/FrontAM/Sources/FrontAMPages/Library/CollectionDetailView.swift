@@ -176,7 +176,8 @@ public struct CollectionDetailView: View {
                     if let retry { Button(pageText("重试"), action: retry) }
                 }
                 .padding()
-                .background(.regularMaterial)
+                // Static solid instead of realtime material blur over the scrolling track list.
+                .background(Color(.secondarySystemBackground))
                 .padding(.bottom, sizeClass == .regular ? 88 : 0)
             }
         }

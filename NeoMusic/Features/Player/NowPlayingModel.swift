@@ -79,7 +79,15 @@ final class NowPlayingModel: ObservableObject {
     @Published var applyingState = false
     @Published var isPlaying: Bool { didSet { if !applyingState, oldValue != isPlaying { onWidgetStateChange?() } } }
     var idleAnchorTimestamp: TimeInterval = ProcessInfo.processInfo.systemUptime
-    @Published var storedElapsed: Double {
+    // Deliberately not @Published: elapsed is read through
+    // `timelineAnchor`/`liveElapsed` and rendered by the progress
+    // TimelineViews, never observed directly. Publishing it made every
+    // transport sync that rewrote the position invalidate the root
+    // scene, AppShell, song-row indicators and the home integration
+    // (all observe this model's objectWillChange) while scrolling.
+    // Presentation changes (track/isPlaying/…) still publish and are
+    // forwarded to PlayerState via PresentationSnapshot.
+    var storedElapsed: Double {
         didSet {
             if storedElapsed != oldValue {
                 idleAnchorTimestamp = ProcessInfo.processInfo.systemUptime

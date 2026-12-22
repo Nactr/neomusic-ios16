@@ -119,6 +119,14 @@ public struct FrontAMPlayerPopup<MissingArtwork: View, ExpandedContent: View>: V
                 if reducesMotion { transaction.disablesAnimations = true }
             }
             .popupBarStyle(isPadRegular ? .floating : .floatingCompact)
+            // No realtime backdrop blur: the default floating background
+            // is a SystemChromeMaterial UIBlurEffect, which re-blurs the
+            // scrolling list under the bar every frame (SE3 scroll
+            // drops). Nil effects + the solid fill set in
+            // popupBarCustomizer below replace it with a static
+            // translucent color; marquee/artwork animations are untouched.
+            .popupBarFloatingBackgroundEffect(nil)
+            .popupBarBackgroundEffect(nil)
             .popupContentViewCustomizer { view in
                 view.overrideUserInterfaceStyle = .dark
                 view.isTranslucent = false
@@ -129,6 +137,7 @@ public struct FrontAMPlayerPopup<MissingArtwork: View, ExpandedContent: View>: V
             .popupBarCustomizer { bar in
                 interactionDelegate.popupBar = bar
                 barMetrics.attach(to: bar)
+                Self.applySolidBarBackground(to: bar)
                 let empty = displayedTrack == nil
                 bar.popupOpenGestureRecognizer.isEnabled = !empty
                 bar.barHighlightGestureRecognizer.isEnabled = !empty
@@ -206,6 +215,35 @@ public struct FrontAMPlayerPopup<MissingArtwork: View, ExpandedContent: View>: V
             } else {
                 missingArtwork()
             }
+        }
+    }
+
+    /// Static translucent fill approximating the chrome material's
+    /// resting color, without sampling/blurring what's underneath.
+    private static let solidBarColor = UIColor { trait in
+        trait.userInterfaceStyle == .dark
+            ? UIColor(white: 0.16, alpha: 0.94)
+            : UIColor(white: 0.97, alpha: 0.94)
+    }
+
+    private static func applySolidBarBackground(to bar: LNPopupBar) {
+        func solidified(_ appearance: LNPopupBarAppearance) -> LNPopupBarAppearance? {
+            guard appearance.floatingBackgroundEffect != nil
+                    || appearance.backgroundEffect != nil
+                    || appearance.floatingBackgroundColor !== solidBarColor
+                    || appearance.backgroundColor !== solidBarColor else { return nil }
+            let copy = appearance.copy()
+            copy.floatingBackgroundEffect = nil
+            copy.backgroundEffect = nil
+            copy.floatingBackgroundColor = solidBarColor
+            copy.backgroundColor = solidBarColor
+            return copy
+        }
+        if let standard = solidified(bar.standardAppearance) {
+            bar.standardAppearance = standard
+        }
+        if let inline = bar.inlineAppearance, let solid = solidified(inline) {
+            bar.inlineAppearance = solid
         }
     }
 

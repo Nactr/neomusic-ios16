@@ -3,6 +3,13 @@ import FrontAMNavigation
 import SwiftUI
 import UIKit
 
+/// Scrolling-card drop shadow; dropped in Low Power Mode, where the
+/// offscreen alpha-mask pass per card is not worth the depth cue.
+/// Animations are unaffected.
+private var homeCardShadowColor: Color {
+    ProcessInfo.processInfo.isLowPowerModeEnabled ? .clear : .black.opacity(0.18)
+}
+
 public enum HomeMetrics {
     public static let hotChartBackdrop = AlbumArtworkBackdrop(red: 124 / 255, green: 84 / 255, blue: 235 / 255)
     public static let styleDailyBackdrop = AlbumArtworkBackdrop(red: 124 / 255, green: 84 / 255, blue: 235 / 255)
@@ -228,7 +235,7 @@ public struct HomeQuickActionCardLabel: View {
                 .background {
                     RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard, style: .continuous)
                         .fill(Color(.systemBackground))
-                        .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 6)
+                        .shadow(color: homeCardShadowColor, radius: 8, x: 0, y: 6)
                 }
                 .overlay {
                     LibraryCardArtwork(content: AnyView(label(showsArtwork: true)), sources: sources,
@@ -321,7 +328,7 @@ public struct HomeQuickActionCardLabel: View {
                 if !item.action.usesWholeCardZoom {
                     RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard)
                         .fill(Color(.systemBackground))
-                        .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 6)
+                        .shadow(color: homeCardShadowColor, radius: 8, x: 0, y: 6)
                 }
             }
             .contentShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard, style: .continuous))
@@ -584,7 +591,7 @@ private struct HomeSongRecommendationRow: View {
         } label: {
             HStack(spacing: 12) {
                 ArtworkView(artwork: item.artwork, contentID: "\(ownerID ?? "public"):\(item.id)", cornerRadius: DesignTokens.Radius.songRowCover,
-                            onCoverSize: { coverSize = $0 })
+                            onCoverSize: { if coverSize != $0 { coverSize = $0 } })
                     .environment(\.nativeArtworkSurfaceEnabled, false)
                     .songPlaybackOverlay(songID: item.playbackSongID ?? item.id, cornerRadius: DesignTokens.Radius.songRowCover,
                                          coverSize: coverSize)
@@ -635,7 +642,7 @@ private struct HomeContentCard: View {
                         if large {
                             RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard)
                                 .fill(Color(.systemBackground))
-                                .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 6)
+                                .shadow(color: homeCardShadowColor, radius: 8, x: 0, y: 6)
                         }
                     }
                 if !large {
@@ -665,8 +672,12 @@ private struct HomeContentCard: View {
             .background {
                 LibraryCardArtwork(content: AnyView(artwork), sources: sources, sourceID: sourceID, cornerRadius: DesignTokens.Radius.heroCard)
             }
+        } else if case .navigate = item.action {
+            LibraryCardArtwork(content: AnyView(artwork), sources: sources, sourceID: sourceID, cornerRadius: DesignTokens.Radius.card)
         } else {
-            LibraryCardArtwork(content: AnyView(artwork), sources: sources, sourceID: sourceID, cornerRadius: large ? DesignTokens.Radius.heroCard : DesignTokens.Radius.card)
+            // Play-in-place cards never zoom from the cover; skip the
+            // UIKit-hosted artwork surface navigation cards need.
+            artwork
         }
     }
 

@@ -17,11 +17,12 @@ public extension FrontAMArtworkProvider {
 }
 
 public enum FrontAMArtworkSize {
-    /// 32px buckets: the old 64px bucket decoded a 48pt row cover
-    /// (96px at @2x) at 128px — 78% more pixels than displayed — and a
-    /// 161pt card (322px) at 384px. 32px still coalesces nearby sizes
-    /// into shared cache variants.
-    public static func pixelSize(_ size: CGFloat) -> Int { max(64, Int(ceil(size / 32)) * 32) }
+    /// 16px buckets: display slots are few and fixed, so finer buckets
+    /// still coalesce into shared cache variants while decoding closer
+    /// to display size — a 56pt search row at @2x needs 112px (was
+    /// 128px, +31% pixels), a 161pt card 336px (was 352px), a 248pt
+    /// hero 496px (was 512px); 48/64pt rows stay exact at 96/128px.
+    public static func pixelSize(_ size: CGFloat) -> Int { max(64, Int(ceil(size / 16)) * 16) }
 }
 
 @MainActor public final class FrontAMLocalArtworkProvider: FrontAMArtworkProvider {

@@ -44,11 +44,19 @@ extension NowPlayingModel {
         persistenceQueue.enqueue { [weak self] in
             do {
                 try await persistence.save(state, contentID: content.id, to: persistenceURL)
-                if self?.persistenceURL == persistenceURL { self?.queuePersistenceError = nil }
+                // Guarded: this runs on the periodic (~5s) playback save,
+                // and an unconditional nil write publishes objectWillChange
+                // every time, invalidating root/shell/indicators/home.
+                if self?.persistenceURL == persistenceURL, self?.queuePersistenceError != nil {
+                    self?.queuePersistenceError = nil
+                }
             } catch {
                 AppLogger.failure(AppLogger.playback, "queue.persist.failed", error: error)
                 if self?.persistenceURL == persistenceURL {
-                    self?.queuePersistenceError = "播放状态保存失败：" + error.localizedDescription
+                    let message = "播放状态保存失败：" + error.localizedDescription
+                    if self?.queuePersistenceError != message {
+                        self?.queuePersistenceError = message
+                    }
                 }
             }
         }

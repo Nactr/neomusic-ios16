@@ -398,14 +398,12 @@ public struct SearchResultRow: View {
                 playButtonAccessibilityIdentifier: "search.result.\(item.id)",
                 play: open
             ) {
-                LibraryCardArtwork(
-                    content: AnyView(ResourceArtworkView(resource: item.$artwork, contentID: item.id,
-                                                         cornerRadius: DesignTokens.Radius.songRowCover,
-                                                         onCoverSize: { coverSize = $0 })),
-                    sources: sources,
-                    sourceID: item.id,
-                    cornerRadius: DesignTokens.Radius.songRowCover
-                )
+                // Song rows play in place and never zoom from the cover,
+                // so skip the UIKit-hosted LibraryCardArtwork (a hosted
+                // SwiftUI subtree per cell) the navigation rows need.
+                ResourceArtworkView(resource: item.$artwork, contentID: item.id,
+                                    cornerRadius: DesignTokens.Radius.songRowCover,
+                                    onCoverSize: { if coverSize != $0 { coverSize = $0 } })
                 .songPlaybackOverlay(songID: song.id, cornerRadius: DesignTokens.Radius.songRowCover, coverSize: coverSize)
                 .frame(width: 56, height: 56)
             }

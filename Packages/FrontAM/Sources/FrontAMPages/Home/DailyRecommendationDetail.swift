@@ -104,6 +104,7 @@ struct FeaturedSquareHeroArtwork: View {
     let content: AnyView
     @FrontAMObservedEnvironment(\.playlistScrollDistance, publisher: { $0?.frontAMObjectWillChange }) private var scroll
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var lowPower = LowPowerModeMonitor.shared
 
     var body: some View {
         let metrics = ImmersiveHeaderScrollMetrics(
@@ -119,7 +120,10 @@ struct FeaturedSquareHeroArtwork: View {
         )
         .frame(width: side, height: side)
         .offset(y: metrics.parallaxOffset)
-        .blur(radius: metrics.blurRadius)
+        // Low Power: no realtime blur over the (possibly animated) hero
+        // artwork while scrolling; the opacity fade into the solid page
+        // background carries the transition instead. Animation keeps running.
+        .blur(radius: lowPower.isEnabled ? 0 : metrics.blurRadius)
         .opacity(metrics.opacity)
         .accessibilityHidden(true)
     }
@@ -147,12 +151,17 @@ private struct FeaturedRibbonLayer: View {
     @FrontAMObservedOptionalObject var scroll: PlaylistScrollDistance?
     let active: Bool
     let reduceMotion: Bool
+    @ObservedObject private var lowPower = LowPowerModeMonitor.shared
 
     var body: some View {
         let metrics = ImmersiveHeaderScrollMetrics(scrollDistance: scroll?.distance ?? 0, reduceMotion: reduceMotion)
         HomeRibbonBackdrop(action: action, isActive: active && metrics.opacity > 0)
             .offset(y: metrics.parallaxOffset)
-            .blur(radius: metrics.blurRadius)
+            // Low Power: drop the realtime blur over the animated Metal
+            // ribbon (re-blurred every scroll frame); the opacity fade and
+            // the backdrop-color gradient overlay below replace it. The
+            // ribbon animation itself keeps running.
+            .blur(radius: lowPower.isEnabled ? 0 : metrics.blurRadius)
             .opacity(metrics.opacity)
             .overlay {
                 LinearGradient(stops: [.init(color: .clear, location: 0.47),

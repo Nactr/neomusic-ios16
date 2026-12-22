@@ -810,11 +810,12 @@ private struct NowPlayingHorizontalPan {
         // Only reached from UIKit gesture callbacks (main thread), so the
         // @MainActor gestureRole closure can be called synchronously;
         // highlight cancellation must happen before onStart runs.
+        let box = FrontAMUncheckedBox((view, gestureRole))
         MainActor.assumeIsolated {
-            var cursor = view
+            var cursor = box.value.0
             while let current = cursor {
                 for recognizer in current.gestureRecognizers ?? []
-                where gestureRole(recognizer) == .highlight
+                where box.value.1(recognizer) == .highlight
                     && recognizer.isEnabled {
                     recognizer.isEnabled = false
                     recognizer.isEnabled = true

@@ -510,9 +510,9 @@ public func withAnimation<Result>(_ animation: Animation? = .default,
 
 /// Box for crossing isolation boundaries in the shims below; callers are
 /// main-actor UI code in practice.
-final class FrontAMUncheckedBox<T>: @unchecked Sendable {
-    var value: T
-    init(_ value: T) { self.value = value }
+public final class FrontAMUncheckedBox<T>: @unchecked Sendable {
+    public var value: T
+    public init(_ value: T) { self.value = value }
 }
 
 /// iOS 16 approximation of `withTransaction(_:_:)`: honors

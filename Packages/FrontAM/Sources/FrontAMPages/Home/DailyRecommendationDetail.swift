@@ -61,13 +61,14 @@ extension EnvironmentValues {
 }
 
 enum FeaturedArtworkInk {
-    static let white: CGFloat = 0.55
-    static let color = Color(.sRGB, white: Double(white), opacity: 1)
+    // Translucent white, no plusLighter: blend modes force a
+    // compositing group against the animated hero backdrop per frame.
+    static let color = Color.white.opacity(0.8)
 }
 
 extension View {
     func featuredArtworkInk(_ color: Color = FeaturedArtworkInk.color) -> some View {
-        foregroundStyle(color).blendMode(.plusLighter)
+        foregroundStyle(color)
     }
 }
 

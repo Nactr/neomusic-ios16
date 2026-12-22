@@ -234,7 +234,13 @@ public struct NativePlaylistTrackList: UIViewControllerRepresentable {
     var snapsBackToHeader = false
     var allowsHeaderOverflow = false
     var footerContinuationColor: UIColor?
-    @FrontAMObservedOptionalObject public var scrollDistance: PlaylistScrollDistance? = nil
+    // Deliberately NOT observed: the controller publishes a new distance
+    // on (nearly) every scroll frame, and observing it here re-ran
+    // updateUIViewController per frame — full songs-array comparison
+    // plus header rootView reassignment — for the first 500pt of every
+    // immersive-header scroll. The header views observe the distance
+    // themselves through the environment.
+    public var scrollDistance: PlaylistScrollDistance? = nil
     public var pendingPlaybackSongID: String? = nil
     var rowPositions: [PlaylistTrackPosition]? = nil
     var pendingPlaybackPosition: PlaylistTrackPosition? = nil
@@ -288,7 +294,7 @@ public struct NativePlaylistTrackList: UIViewControllerRepresentable {
         self.headerSeparatorInset = headerSeparatorInset
         self.lastSongSeparatorLeading = lastSongSeparatorLeading
         self.swipeMode = swipeMode
-        _scrollDistance = FrontAMObservedOptionalObject(wrappedValue: scrollDistance)
+        self.scrollDistance = scrollDistance
         self.pendingPlaybackSongID = pendingPlaybackSongID
         self.onPlaySong = onPlaySong
         self.onAddMusic = onAddMusic

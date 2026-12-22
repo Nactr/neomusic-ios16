@@ -560,7 +560,9 @@ private struct FavoritesHeaderStar: View {
         let currentDistance = playlistScrollDistance?.distance ?? scrollDistance
         let distance = min(max(currentDistance, 0), 490)
         let opacity = 1 - min(max(distance - 130, 0) / 360, 1)
-        let blurRadius = reducesMotion ? 0 : (min(max(distance - 110, 0) * 0.15, 28) / 2).rounded() * 2
+        // Capped/quantized like ImmersiveHeaderScrollMetrics: the star is
+        // 241pt wide and re-blurred on scroll-distance publishes.
+        let blurRadius = reducesMotion ? 0 : (min(max(distance - 110, 0) * 0.15, 16) / 4).rounded() * 4
         Color.clear.overlay(alignment: .top) {
             if opacity > 0.001 {
                 Image(systemName: "star.fill")

@@ -137,7 +137,7 @@ public struct LibraryArtistDetailView: View {
             }]
         ]
         if let online = artist.catalogRoute {
-            groups.append([.init(title: pageText("前往艺人"), systemImage: "music.microphone") { openRoute(online) }])
+            groups.append([.init(title: pageText("前往艺人"), systemImage: "music.mic") { openRoute(online) }])
         }
         return groups
     }

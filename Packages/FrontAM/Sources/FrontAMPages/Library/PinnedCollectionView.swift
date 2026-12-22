@@ -547,7 +547,7 @@ private struct PinnedCellContent: View {
                 Circle().fill(Color(.systemBackground))
             }
         }
-        .shadow(color: .black.opacity(0.18), radius: 5, y: 3)
+        .shadow(color: .black.opacity(0.18), radius: 3, y: 2)
     }
 
     var body: some View {

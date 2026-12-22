@@ -457,7 +457,7 @@ extension AppContainer {
                     return nil
                 }, downloadedOnly: true)
                     .environment(\.collectionMenuActions, downloadedMenuActions)
-            } else { CompatContentUnavailableView("艺人已不可用", systemImage: "music.microphone") }
+            } else { CompatContentUnavailableView("艺人已不可用", systemImage: "music.mic") }
         case .downloadedCategory(.downloaded): EmptyView()
         case .category(.songs): SongsListView(songs: songs, playAll: playSongs)
         case .category(.albums): AlbumsGridView(albums: albums.map(withPinState), playAll: playAlbums)
@@ -470,7 +470,7 @@ extension AppContainer {
                 LibraryArtistDetailView(artist: artist, beginPlay: { self.playLibraryArtist(id, shuffled: $0) },
                     isCatalogAlbum: { CatalogRouteIdentity.parseAlbumID($0) != nil })
             } else {
-                CompatContentUnavailableView("艺人已不可用", systemImage: "music.microphone")
+                CompatContentUnavailableView("艺人已不可用", systemImage: "music.mic")
             }
         case .libraryArtistAlbum(let artist, let id):
             if let detail = libraryArtistAlbum(artist, albumID: id) {

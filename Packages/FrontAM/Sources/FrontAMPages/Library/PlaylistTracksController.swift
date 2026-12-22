@@ -761,8 +761,12 @@ public final class PlaylistTracksController: UICollectionViewController, UIColle
         }
         layoutFooterContinuation()
         guard let scrollDistance = model?.scrollDistance else { return }
-        let next = min(scrollView.contentOffset.y + scrollView.adjustedContentInset.top, 500)
-        if abs(scrollDistance.distance - next) > 0.25 {
+        // Quantize to whole points and clamp overscroll: consumers only
+        // derive parallax/blur/opacity from this, so sub-point publishes
+        // just re-rendered the header subtree extra times per frame.
+        let next = min(max(scrollView.contentOffset.y + scrollView.adjustedContentInset.top, -160), 500)
+            .rounded()
+        if scrollDistance.distance != next {
             scrollDistance.distance = next
         }
     }

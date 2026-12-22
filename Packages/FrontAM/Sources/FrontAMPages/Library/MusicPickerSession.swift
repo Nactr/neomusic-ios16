@@ -314,7 +314,7 @@ public enum MusicPickerRoute: Hashable, Sendable {
 
     public var categoryImage: String {
         switch self {
-        case .artists: "music.microphone"
+        case .artists: "music.mic"
         case .albums: "square.stack"
         case .songs: "music.note"
         case .playlists: "music.note.list"

@@ -1,3 +1,4 @@
+import Combine
 import XCTest
 import FrontAMCore
 import AVFoundation
@@ -1023,6 +1024,45 @@ final class PlaybackTests: XCTestCase {
                        "Updating the active track metadata must republish MPNowPlayingInfoCenter")
         XCTAssertEqual(MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPMediaItemPropertyTitle] as? String, "Updated First")
         await model.flushQueuePersistence()
+    }
+
+    /// Regression: `NeoMusicPlaybackSource` is all computed pass-throughs
+    /// to `NowPlayingModel`; if it does not forward the model's changes,
+    /// `PlayerState` never publishes and the play/pause icon never
+    /// toggles in the mini bar or the full player.
+    func testPlayerStatePublishesOnPlayPauseAndTrackChangeButNotElapsed() async throws {
+        let model = NowPlayingModel(queue: [song("a"), song("b")], currentIndex: 0, isPlaying: false, elapsed: 1)
+        defer { model.shutdownPlayback() }
+        let player = PlayerState(model: model)
+        var publishes = 0
+        let cancellable = player.objectWillChange.sink { _ in publishes += 1 }
+        defer { cancellable.cancel() }
+
+        model.isPlaying = true
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(publishes, 1)
+        XCTAssertTrue(player.isPlaying)
+
+        model.isPlaying = false
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(publishes, 2)
+        XCTAssertFalse(player.isPlaying)
+
+        // Writes the player UI does not render must not republish
+        // (PlayerState is observed by AppShell; forwarding these would
+        // invalidate the whole tab tree).
+        model.storedElapsed = 42
+        model.applyingState = true
+        model.applyingState = false
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(publishes, 2)
+
+        // A burst of presentation writes in one turn coalesces to one send.
+        model.currentIndex = 1
+        model.isPlaying = true
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(publishes, 3)
+        XCTAssertEqual(player.currentTrack?.id, "b")
     }
 
     func testSkipBackwardWrapsInRepeatAllOnlyWhenEligible() {

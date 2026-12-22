@@ -265,10 +265,119 @@ public extension View {
         }
     }
 
+    /// iOS 16 approximation of `onScrollVisibilityChange(threshold:)`.
+    /// The old onAppear/onDisappear stand-in reported "visible" for as
+    /// long as a lazy stack kept the view instantiated, so hero cards
+    /// scrolled off horizontally (or above the fold in the vertical
+    /// feed) kept their Metal/Canvas backdrops animating at 30fps while
+    /// the user scrolled elsewhere. A background probe instead checks
+    /// the view's actual intersection with the window a few times a
+    /// second and only reports changes; the check itself is one rect
+    /// conversion per animated card.
     func onScrollVisibilityChangeCompat(threshold: Double = 0.5,
                                         action: @escaping (Bool) -> Void) -> some View {
-        onAppear { action(true) }
-            .onDisappear { action(false) }
+        background {
+            FrontAMScrollVisibilityProbe(threshold: threshold, action: action)
+        }
+    }
+}
+
+private struct FrontAMScrollVisibilityProbe: UIViewRepresentable {
+    let threshold: Double
+    let action: (Bool) -> Void
+
+    func makeUIView(context: Context) -> ProbeView {
+        let view = ProbeView()
+        view.threshold = threshold
+        view.action = action
+        return view
+    }
+
+    func updateUIView(_ view: ProbeView, context: Context) {
+        view.threshold = threshold
+        view.action = action
+        view.checkVisibility()
+    }
+
+    static func dismantleUIView(_ view: ProbeView, coordinator: ()) {
+        view.stop()
+    }
+
+    @MainActor
+    final class ProbeView: UIView {
+        var threshold: Double = 0.5
+        var action: ((Bool) -> Void)?
+        private var timer: Timer?
+        private var lastReported: Bool?
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isUserInteractionEnabled = false
+            isAccessibilityElement = false
+            backgroundColor = .clear
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window == nil {
+                stop()
+                report(false)
+            } else {
+                startTimerIfNeeded()
+                // Bounds may still be zero here; layoutSubviews and the
+                // timer report the settled value.
+                checkVisibility()
+            }
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            checkVisibility()
+        }
+
+        func stop() {
+            timer?.invalidate()
+            timer = nil
+        }
+
+        private func startTimerIfNeeded() {
+            guard timer == nil else { return }
+            // .common so checks keep running during scroll tracking;
+            // 5Hz bounds the pause latency after scrolling offscreen
+            // without measurable main-thread cost.
+            let timer = Timer(timeInterval: 0.2, target: self,
+                              selector: #selector(timerFired), userInfo: nil, repeats: true)
+            timer.tolerance = 0.05
+            RunLoop.main.add(timer, forMode: .common)
+            self.timer = timer
+        }
+
+        @objc private func timerFired() {
+            checkVisibility()
+        }
+
+        func checkVisibility() {
+            guard let window, bounds.width > 0, bounds.height > 0 else { return }
+            let frameInWindow = convert(bounds, to: window)
+            let visible = frameInWindow.intersection(window.bounds)
+            let fraction = visible.isNull || visible.isEmpty
+                ? 0
+                : Double(visible.width * visible.height) / Double(bounds.width * bounds.height)
+            report(fraction >= max(threshold, 0.001))
+        }
+
+        private func report(_ visible: Bool) {
+            guard lastReported != visible else { return }
+            lastReported = visible
+            // Checks run from layoutSubviews/updateUIView; mutating the
+            // caller's @State synchronously there is a view-update
+            // violation, so deliver on the next runloop turn.
+            let action = action
+            DispatchQueue.main.async { action?(visible) }
+        }
     }
 }
 

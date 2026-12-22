@@ -36,9 +36,9 @@ public struct PlayerAudioQuality: Equatable, Sendable {
         quick.preferredElementSize = .medium
         var navigation: [UIMenuElement] = secondary.map(action)
         if artists.count == 1, let artist = artists.first {
-            navigation.append(UIAction(title: artistTitle, image: UIImage(systemName: "music.microphone")) { _ in artist.perform() })
+            navigation.append(UIAction(title: artistTitle, image: UIImage(systemName: "music.mic")) { _ in artist.perform() })
         } else if !artists.isEmpty {
-            navigation.append(UIMenu(title: artistTitle, image: UIImage(systemName: "music.microphone"), children: artists.map(action)))
+            navigation.append(UIMenu(title: artistTitle, image: UIImage(systemName: "music.mic"), children: artists.map(action)))
         }
         var result: [UIMenuElement] = [quick]
         if !navigation.isEmpty { result.append(UIMenu(options: .displayInline, children: navigation)) }
@@ -56,9 +56,9 @@ struct ReferenceSongMenuContents: View {
         Section {
             ForEach(configuration.secondary) { item in action(item) }
             if configuration.artists.count == 1, let artist = configuration.artists.first {
-                Button(configuration.artistTitle, systemImage: "music.microphone", action: artist.perform)
+                Button(configuration.artistTitle, systemImage: "music.mic", action: artist.perform)
             } else if !configuration.artists.isEmpty {
-                Menu(configuration.artistTitle, systemImage: "music.microphone") {
+                Menu(configuration.artistTitle, systemImage: "music.mic") {
                     ForEach(configuration.artists) { item in action(item) }
                 }
             }
@@ -226,10 +226,10 @@ struct SongMenuHost<Content: View>: View {
             .init(id: "playLast", title: "最后播放", systemImage: "text.line.last.and.arrowtriangle.forward") {
                 enqueue(next: false)
             },
-            .init(id: "album", title: "查看专辑", systemImage: "music.note.square.stack") { actions.openAlbum(track) }
+            .init(id: "album", title: "查看专辑", systemImage: "square.stack") { actions.openAlbum(track) }
         ]
         let artists = actions.artistNames(for: track).enumerated().map { index, name in
-            SongRowAction(id: "artist/\(index)", title: name, systemImage: "music.microphone") { actions.openArtist(name, track: track) }
+            SongRowAction(id: "artist/\(index)", title: name, systemImage: "music.mic") { actions.openArtist(name, track: track) }
         }
         return .init(primary: primary, secondary: secondary, artistTitle: "查看艺人", artists: artists, extras: extras)
     }

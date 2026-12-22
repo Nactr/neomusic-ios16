@@ -55,11 +55,11 @@ enum AppTab: Hashable, Identifiable, RawRepresentable, Sendable {
     var systemImage: String {
         switch self {
         case .home: "house.fill"
-        case .library: "music.note.square.stack.fill"
+        case .library: "square.stack.fill"
         case .favorites: "star.fill"
         case .playlists, .playlist: "music.note.list"
         case .albums: "square.stack"
-        case .artists: "music.microphone"
+        case .artists: "music.mic"
         case .songs: "music.note"
         case .downloaded: "arrow.down.circle"
         case .search: "magnifyingglass"

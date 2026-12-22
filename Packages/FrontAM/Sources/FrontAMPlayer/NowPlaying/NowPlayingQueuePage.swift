@@ -106,7 +106,7 @@ struct NowPlayingQueueModeControls: View {
             )
 
             modeButton(
-                systemImage: "circle.lefthalf.filled.righthalf.striped.horizontal",
+                systemImage: "circle.lefthalf.filled",
                 isSelected: player.isCrossfadeEnabled,
                 isEnabled: true,
                 accessibilityLabel: "三秒交叉淡化",
@@ -168,7 +168,7 @@ struct NowPlayingQueueModeControls: View {
 
     @ViewBuilder
     private func modeIcon(systemImage: String) -> some View {
-        if systemImage == "circle.lefthalf.filled.righthalf.striped.horizontal" {
+        if systemImage == "circle.lefthalf.filled" {
             HStack(spacing: -7) {
                 Circle().stroke(lineWidth: 2.5)
                 Circle().fill()
@@ -200,7 +200,7 @@ struct NowPlayingPadQueueModeControls: View {
             )
 
             pillButton(
-                systemImage: "circle.lefthalf.filled.righthalf.striped.horizontal",
+                systemImage: "circle.lefthalf.filled",
                 isSelected: player.isCrossfadeEnabled,
                 isEnabled: true,
                 accessibilityLabel: "三秒交叉淡化",
@@ -254,7 +254,7 @@ struct NowPlayingPadQueueModeControls: View {
 
     @ViewBuilder
     private func modeIcon(systemImage: String) -> some View {
-        if systemImage == "circle.lefthalf.filled.righthalf.striped.horizontal" {
+        if systemImage == "circle.lefthalf.filled" {
             HStack(spacing: -7) {
                 Circle().stroke(lineWidth: 2.5)
                 Circle().fill()

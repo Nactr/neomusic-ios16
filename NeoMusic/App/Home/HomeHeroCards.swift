@@ -105,6 +105,15 @@ struct HeroCardShell<Background: View>: View {
             Button(action: action) {
                 Color.clear
                     .frame(width: HomeMetrics.heroWidth, height: HomeMetrics.heroHeight)
+                    // Shadow on a static background shape, not on the card
+                    // composite: shadowing the overlay forced an offscreen
+                    // alpha-mask render of the whole 248x330 card, repeated
+                    // every frame for animated (Metal/Canvas) backdrops.
+                    .background {
+                        RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard)
+                            .fill(Color(.systemBackground))
+                            .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 6)
+                    }
                     .overlay {
                         HostedLibraryCardArtwork(
                             sources: zoomSource.sources,
@@ -116,7 +125,6 @@ struct HeroCardShell<Background: View>: View {
                         .allowsHitTesting(false)
                     }
                     .contentShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard))
-                    .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 6)
             }
             .buttonStyle(.plain)
         } else {
@@ -137,10 +145,12 @@ struct HeroCardShell<Background: View>: View {
         VStack(alignment: .leading, spacing: 2) {
             Spacer(minLength: (!fixedHeight && textSize.isAccessibilitySize) ? HomeMetrics.heroHeight - DesignTokens.Spacing.heroCardInset : 0)
             if let eyebrow, !eyebrow.isEmpty {
+                // Plain translucent white instead of plusLighter: blend
+                // modes force a compositing group against the (often
+                // animated) backdrop every frame.
                 Text(eyebrow)
                     .font(.footnote)
-                    .foregroundStyle(Color(.sRGB, white: 0.55, opacity: 1))
-                    .blendMode(.plusLighter)
+                    .foregroundStyle(.white.opacity(0.75))
                     .lineLimit(textSize.isAccessibilitySize ? nil : 1)
             }
             Text(title)
@@ -150,8 +160,7 @@ struct HeroCardShell<Background: View>: View {
             if let subtitle, !subtitle.isEmpty {
                 Text(subtitle)
                     .font(.footnote)
-                    .foregroundStyle(Color(.sRGB, white: 0.55, opacity: 1))
-                    .blendMode(.plusLighter)
+                    .foregroundStyle(.white.opacity(0.8))
                     .lineSpacing(subtitleLineSpacing)
                     .lineLimit(textSize.isAccessibilitySize ? 2 : 3)
                     .multilineTextAlignment(.leading)

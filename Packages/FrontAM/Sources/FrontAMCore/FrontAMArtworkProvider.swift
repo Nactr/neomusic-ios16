@@ -17,7 +17,11 @@ public extension FrontAMArtworkProvider {
 }
 
 public enum FrontAMArtworkSize {
-    public static func pixelSize(_ size: CGFloat) -> Int { max(64, Int(ceil(size / 64)) * 64) }
+    /// 32px buckets: the old 64px bucket decoded a 48pt row cover
+    /// (96px at @2x) at 128px — 78% more pixels than displayed — and a
+    /// 161pt card (322px) at 384px. 32px still coalesces nearby sizes
+    /// into shared cache variants.
+    public static func pixelSize(_ size: CGFloat) -> Int { max(64, Int(ceil(size / 32)) * 32) }
 }
 
 @MainActor public final class FrontAMLocalArtworkProvider: FrontAMArtworkProvider {

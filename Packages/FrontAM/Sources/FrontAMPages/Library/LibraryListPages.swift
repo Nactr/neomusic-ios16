@@ -632,7 +632,7 @@ public struct ArtistsListView: View {
                     ContentUnavailableView.search(text: term)
                 } else {
                     switch filter {
-                    case .all: ContentUnavailableView(pageText("暂无艺人"), systemImage: "music.microphone")
+                    case .all: ContentUnavailableView(pageText("暂无艺人"), systemImage: "music.mic")
                     case .favorites: ContentUnavailableView(pageText("暂无喜爱的艺人"), systemImage: "star")
                     case .downloaded: ContentUnavailableView(pageText("暂无已下载的艺人"), systemImage: "arrow.down.circle")
                     }
@@ -646,7 +646,7 @@ public struct ArtistsListView: View {
         .toolbar {
             if !downloadedOnly {
                 ToolbarItem(placement: .topBarTrailing) {
-                    LibraryFilterMenu(filter: $filter, allTitle: pageText("所有艺人"), allImage: "music.microphone", supportsDownloads: true)
+                    LibraryFilterMenu(filter: $filter, allTitle: pageText("所有艺人"), allImage: "music.mic", supportsDownloads: true)
                         .menuOrder(.fixed)
                 }
             }
@@ -699,7 +699,7 @@ public struct ArtistAvatar: View {
                 GeometryReader { proxy in
                     Color(.secondarySystemFill)
                         .overlay {
-                            Image(systemName: "music.microphone")
+                            Image(systemName: "music.mic")
                                 .font(.system(size: proxy.size.width * 0.4))
                                 .foregroundStyle(.tertiary)
                         }

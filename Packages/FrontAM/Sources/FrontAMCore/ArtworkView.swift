@@ -245,9 +245,13 @@ private struct ArtworkCover: View {
     var body: some View {
         if fillsSlot {
             Color.clear.overlay { image.resizable().scaledToFill() }.modifier(edge)
-        } else {
+        } else if let onSize {
             image.resizable().scaledToFit().modifier(edge)
-                .onGeometryChangeCompat(for: CGSize.self) { $0.size } action: { onSize?($0) }
+                .onGeometryChangeCompat(for: CGSize.self) { $0.size } action: { onSize($0) }
+        } else {
+            // No size consumer: skip the background GeometryReader +
+            // preference plumbing every artwork cell otherwise carries.
+            image.resizable().scaledToFit().modifier(edge)
         }
     }
 }

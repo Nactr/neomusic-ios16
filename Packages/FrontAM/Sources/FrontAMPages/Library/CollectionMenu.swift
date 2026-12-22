@@ -575,7 +575,7 @@ public struct SongMenuActions {
             if usesCatalog {
                 if song.onlineAlbumID != nil || downloads?.canRemove(song) == true {
                     links.append(LibraryMenuItem(title: pageText("前往专辑"), subtitle: song.album.isEmpty ? nil : song.album,
-                                                 systemImage: "music.note.square.stack") { openAlbum(song, open) })
+                                                 systemImage: "square.stack") { openAlbum(song, open) })
                 }
             } else {
                 links.append(LibraryMenuItem(title: pageText("前往专辑"), subtitle: song.album.isEmpty ? nil : song.album,
@@ -584,10 +584,10 @@ public struct SongMenuActions {
         }
         if !song.artistReferences.isEmpty {
             links += song.artistReferences.map { artist in
-                LibraryMenuItem(identity: "artist:" + artist.id, title: artist.name, systemImage: "music.microphone") { open(.artist(artist.id)) }
+                LibraryMenuItem(identity: "artist:" + artist.id, title: artist.name, systemImage: "music.mic") { open(.artist(artist.id)) }
             }
         } else if usesCatalog {
-            links.append(LibraryMenuItem(title: pageText("前往艺人"), subtitle: song.artist, systemImage: "music.microphone") {
+            links.append(LibraryMenuItem(title: pageText("前往艺人"), subtitle: song.artist, systemImage: "music.mic") {
                 openArtist(song, open)
             })
         }

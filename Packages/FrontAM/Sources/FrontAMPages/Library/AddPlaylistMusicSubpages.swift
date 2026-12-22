@@ -46,7 +46,7 @@ public struct PickerArtistsListView: View {
         .background(Color(.systemBackground))
         .overlay {
             if matches.isEmpty {
-                ContentUnavailableView(query.isEmpty ? pageText("暂无艺人") : pageText("没有找到结果"), systemImage: query.isEmpty ? "music.microphone" : "magnifyingglass")
+                ContentUnavailableView(query.isEmpty ? pageText("暂无艺人") : pageText("没有找到结果"), systemImage: query.isEmpty ? "music.mic" : "magnifyingglass")
             }
         }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: pageText("查找"))

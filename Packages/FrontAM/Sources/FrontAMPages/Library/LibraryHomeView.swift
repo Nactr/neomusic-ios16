@@ -185,7 +185,7 @@ public enum LibraryCategory: CaseIterable, Hashable {
     public var systemImage: String {
         switch self {
         case .playlists: "music.note.list"
-        case .artists: "music.microphone"
+        case .artists: "music.mic"
         case .albums: "square.stack"
         case .songs: "music.note"
         case .downloaded: "arrow.down.circle"

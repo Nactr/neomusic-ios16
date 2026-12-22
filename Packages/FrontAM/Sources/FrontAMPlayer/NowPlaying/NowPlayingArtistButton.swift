@@ -201,7 +201,7 @@ private final class ExpandedHitTestArtistButton: PlayerBackdropMenuButton {
         }
         items.append(contentsOf: destinations().map { destination in
             UIAction(title: String(localized: "前往艺人"), subtitle: destination,
-                     image: UIImage(systemName: "music.microphone")) { [weak self] _ in
+                     image: UIImage(systemName: "music.mic")) { [weak self] _ in
                 if let self, let track = self.track { self.actions?.openArtist(destination, track: track) }
             }
         })
@@ -212,13 +212,13 @@ private final class ExpandedHitTestArtistButton: PlayerBackdropMenuButton {
         let destinations = destinations()
         guard !destinations.isEmpty else { return nil }
         if destinations.count == 1, let only = destinations.first {
-            return UIAction(title: String(localized: "查看艺术家"), image: UIImage(systemName: "music.microphone")) { [weak self] _ in
+            return UIAction(title: String(localized: "查看艺术家"), image: UIImage(systemName: "music.mic")) { [weak self] _ in
                 if let self, let track = self.track { self.actions?.openArtist(only, track: track) }
             }
         }
-        return UIMenu(title: String(localized: "查看艺术家"), image: UIImage(systemName: "music.microphone"),
+        return UIMenu(title: String(localized: "查看艺术家"), image: UIImage(systemName: "music.mic"),
                       children: destinations.map { destination in
-            UIAction(title: destination, image: UIImage(systemName: "music.microphone")) { [weak self] _ in
+            UIAction(title: destination, image: UIImage(systemName: "music.mic")) { [weak self] _ in
                 if let self, let track = self.track { self.actions?.openArtist(destination, track: track) }
             }
         })

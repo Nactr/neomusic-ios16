@@ -1,8 +1,73 @@
+import Combine
 import Foundation
 import FrontAMPlayer
 
 @MainActor final class NeoMusicPlaybackSource: PlayerPlaybackSource, ObservableObject {
     private let model: NowPlayingModel
+    private var modelCancellable: AnyCancellable?
+    private var forwardingScheduled = false
+    private var lastForwarded: PresentationSnapshot
+
+    /// The slice of model state the FrontAM player surfaces (mini bar,
+    /// full player, queue) actually render. Everything on this source is
+    /// a computed pass-through to `NowPlayingModel`, so without forwarding
+    /// the model's `objectWillChange` this source — and therefore
+    /// `PlayerState`, which forwards the source — never publishes, and
+    /// views observing `PlayerState` never re-read `isPlaying` (the
+    /// play/pause icon stayed frozen in both the mini bar and the full
+    /// player while playback itself worked).
+    ///
+    /// Forwarding is filtered through this snapshot and coalesced to one
+    /// send per main-runloop turn: the model publishes for many writes
+    /// the player UI does not render (elapsed/seek position, applying
+    /// state, pending play, callback wiring), and `PlayerState` is
+    /// observed by `AppShell`, so forwarding every model publish would
+    /// invalidate the whole tab tree per write and regress scroll perf.
+    /// Progress is deliberately excluded — it is driven by the timeline
+    /// anchor, not by republishing.
+    private struct PresentationSnapshot: Equatable {
+        let isPlaying: Bool
+        let currentTrackID: String?
+        let currentIndex: Int
+        let queueCount: Int
+        let queueRevision: UInt64
+        let playbackGeneration: UInt64
+        let isLoading: Bool
+        let issue: String?
+        let duration: Double
+        let isShuffled: Bool
+        let repeatMode: NowPlayingModel.RepeatMode
+        let isCrossfadeEnabled: Bool
+        let canPlayNext: Bool
+        let queueContinues: Bool
+        let canAutomaticallyContinue: Bool
+        let isAutomaticContinuationEnabled: Bool
+        let playbackSourceTitle: String?
+        let hasVisualHandoff: Bool
+        let historyVersion: NowPlayingHistory.Version
+
+        @MainActor init(model: NowPlayingModel) {
+            isPlaying = model.isPlaying
+            currentTrackID = model.hasCurrent ? model.current.id : nil
+            currentIndex = model.currentIndex
+            queueCount = model.occurrences.count
+            queueRevision = model.queueRevision
+            playbackGeneration = model.playbackGeneration
+            isLoading = model.isLoading
+            issue = model.errorMessage
+            duration = model.duration
+            isShuffled = model.isShuffled
+            repeatMode = model.repeatMode
+            isCrossfadeEnabled = model.isCrossfadeEnabled
+            canPlayNext = model.canSkipForward
+            queueContinues = model.queueContinues
+            canAutomaticallyContinue = model.canAutomaticallyContinue
+            isAutomaticContinuationEnabled = model.isAutomaticContinuationEnabled
+            playbackSourceTitle = model.playbackSourceTitle
+            hasVisualHandoff = model.presentedAutoMix != nil
+            historyVersion = model.playbackHistoryVersion
+        }
+    }
     private var queuePresentation: (version: PlayerQueueVersion, entries: [PlayerQueueEntry])?
     private var historyPresentation: (version: NowPlayingHistory.Version, entries: [PlayerHistoryEntry])?
     private var tracksPresentation: (revision: UInt64, tracks: [PlayerTrack])?
@@ -127,7 +192,32 @@ import FrontAMPlayer
         return entries
     }
 
-    init(model: NowPlayingModel) { self.model = model }
+    init(model: NowPlayingModel) {
+        self.model = model
+        lastForwarded = PresentationSnapshot(model: model)
+        // `objectWillChange` fires in `willSet`, before the new value
+        // lands, so delivery is deferred and bursts within one runloop
+        // turn (a track change writes occurrences, index, generation,
+        // isPlaying, ...) coalesce into a single send — same pattern as
+        // `CompatObservation.forward`.
+        modelCancellable = model.objectWillChange.sink { [weak self] _ in
+            Task { @MainActor in
+                guard let self, !self.forwardingScheduled else { return }
+                self.forwardingScheduled = true
+                Task { @MainActor in
+                    self.forwardingScheduled = false
+                    self.forwardIfPresentationChanged()
+                }
+            }
+        }
+    }
+
+    private func forwardIfPresentationChanged() {
+        let snapshot = PresentationSnapshot(model: model)
+        guard snapshot != lastForwarded else { return }
+        lastForwarded = snapshot
+        objectWillChange.send()
+    }
     private func item(at index: Int) -> PlayerAdjacentTrack? {
         guard model.occurrences.indices.contains(index) else { return nil }
         return .init(index: index, track: Self.convert(model.occurrences[index].song))

@@ -17,7 +17,7 @@ public struct SearchCategorySymbol: View {
         case "运动", "驾车", "地铁": "figure.run"
         case "怀旧", "爵士", "蓝调", "R&B/Soul", "经典", "翻唱", "70后", "80后", "90后": "opticaldisc"
         case "清新", "散步", "下午茶", "Bossa Nova", "New Age": "leaf"
-        case "治愈", "放松", "清晨", "午休", "浪漫", "感动": "sun.horizon"
+        case "治愈", "放松", "清晨", "午休", "浪漫", "感动": "sun.and.horizon"
         case "旅行", "世界音乐", "民族": "globe"
         default: "mic"
         }

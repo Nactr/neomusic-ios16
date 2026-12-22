@@ -220,7 +220,7 @@ private struct HomeMemoryPlaylistCard: View {
                     }
                     .padding(.bottom, 7)
                 }
-                .shadow(color: .black.opacity(0.20), radius: 6, x: 0, y: 2)
+                .shadow(color: .black.opacity(0.25), radius: 2, x: 0, y: 1)
             }
         case .annual:
             if let primary = item.descriptor.primaryBadge {
@@ -237,7 +237,7 @@ private struct HomeMemoryPlaylistCard: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
-                .shadow(color: .black.opacity(0.20), radius: 6, x: 0, y: 2)
+                .shadow(color: .black.opacity(0.25), radius: 2, x: 0, y: 1)
             }
         case .footprint:
             EmptyView()

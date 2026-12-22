@@ -216,7 +216,11 @@ private struct SearchResultList: View {
     let isLoading: Bool
     let query: String
     let submitted: Bool
-    @ObservedObject var model: SearchPageModel
+    // Not @ObservedObject: body reads only the value props above and
+    // uses model solely in tap/pagination closures. Observing it made
+    // every model publish (typing, pagination appends) re-render every
+    // mounted kind list, defeating the Equatable conformance below.
+    let model: SearchPageModel
     @Environment(\.horizontalSizeClass) private var sizeClass
     private var horizontalMargin: CGFloat { sizeClass == .regular ? 28 : DesignTokens.Spacing.pageMargin }
     private var listBottomClearance: CGFloat { sizeClass == .regular ? 96 : 0 }
@@ -367,7 +371,10 @@ private struct SearchFlowLayout: Layout {
 public struct SearchResultRow: View {
     @Environment(\.dynamicTypeSize) private var textSize
     public let item: MusicSearchItem
-    @ObservedObject public var model: SearchPageModel
+    // Not @ObservedObject: body never reads published model state
+    // (open() reads it at tap time), so observing re-rendered every
+    // visible row on each keystroke/pagination publish.
+    public let model: SearchPageModel
     @State private var sources = LibraryArtworkSources()
     @State private var coverSize: CGSize?
     @Environment(\.openLibraryRoute) private var openRoute

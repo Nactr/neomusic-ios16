@@ -80,7 +80,7 @@ struct LibraryAppTabs<Library: View>: View {
             groups.append(FrontAMTabGroup(
                 identifier: "sidebar.library",
                 title: "资料库",
-                image: UIImage(systemName: "music.note.square.stack.fill"),
+                image: UIImage(systemName: "square.stack.fill"),
                 replacesTopTab: topLevel.contains(.library) ? .library : nil,
                 children: libraryChildren,
                 sidebarOnly: !topLevel.contains(.library)

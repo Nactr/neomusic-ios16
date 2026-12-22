@@ -222,13 +222,20 @@ public struct HomeQuickActionCardLabel: View {
             // SwiftUI owns the button hit region; UIKit owns only the zoom source.
             Color.clear
                 .frame(width: HomeMetrics.heroWidth, height: HomeMetrics.heroHeight)
+                // Shadow on a static background shape: shadowing the card
+                // composite forced an offscreen alpha-mask render repeated
+                // every frame for animated backdrops.
+                .background {
+                    RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard, style: .continuous)
+                        .fill(Color(.systemBackground))
+                        .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 6)
+                }
                 .overlay {
                     LibraryCardArtwork(content: AnyView(label(showsArtwork: true)), sources: sources,
                                        sourceID: sourceID, cornerRadius: DesignTokens.Radius.heroCard)
                         .allowsHitTesting(false)
                 }
                 .contentShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard, style: .continuous))
-                .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 6)
                 .onScrollVisibilityChangeCompat(threshold: 0.01) { coverVisible = $0 }
         } else if item.action.hasAnimatedCover {
             label(showsArtwork: true)

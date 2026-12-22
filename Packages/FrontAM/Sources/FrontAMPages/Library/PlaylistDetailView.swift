@@ -9,6 +9,32 @@ private struct PlaylistRootChrome: ViewModifier {
     }
 }
 
+/// Split-header featured artwork. The Metal ribbon pauses when the
+/// header scrolls offscreen instead of animating under the track list
+/// for the whole scroll (the stacked header already gates on the
+/// scroll-distance opacity).
+private struct FeaturedRibbonHeaderArtwork: View {
+    let action: HomeQuickAction
+    let title: String
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var isVisible = false
+
+    var body: some View {
+        HomeRibbonBackdrop(action: action, isActive: isVisible && scenePhase != .background)
+            .overlay {
+                Text(title)
+                    .font(.title2.bold())
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 16)
+                    .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
+            }
+            .frame(width: 240, height: 240)
+            .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.detailCover, style: .continuous))
+            .onScrollVisibilityChangeCompat(threshold: 0.01) { isVisible = $0 }
+    }
+}
+
 private struct RootArtworkName: ViewModifier {
     let title: String?
     @ViewBuilder func body(content: Content) -> some View {
@@ -37,7 +63,11 @@ public struct PlaylistDetailView: View {
         return isHotChart ? Color(.sRGB, red: 107 / 255, green: 67 / 255, blue: 218 / 255) : DailyFeaturedArtists.backgroundColor
     }
     @Environment(\.openLibraryRoute) private var openRoute
-    @StateObject private var dailyScroll = PlaylistScrollDistance()
+    // @State, not @StateObject: the page never reads the distance (the
+    // header subtree observes it), but @StateObject still subscribed the
+    // whole page body to every per-point scroll publish, rebuilding the
+    // track list model and reassigning the hosted header each frame.
+    @State private var dailyScroll = PlaylistScrollDistance()
     @State private var coverSize: CGSize?
     @State private var detailHasAppeared = false
     @StateObject private var submission = PlaylistSubmission()
@@ -398,17 +428,7 @@ public struct PlaylistDetailView: View {
             Group {
                 if let featuredStyle {
                     if let ribbonAction = featuredStyle.featuredRibbonAction {
-                        HomeRibbonBackdrop(action: ribbonAction, isActive: scenePhase != .background)
-                            .overlay {
-                                Text(playlist.title)
-                                    .font(.title2.bold())
-                                    .foregroundStyle(.white)
-                                    .multilineTextAlignment(.center)
-                                    .padding(.horizontal, 16)
-                                    .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
-                            }
-                            .frame(width: 240, height: 240)
-                            .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.detailCover, style: .continuous))
+                        FeaturedRibbonHeaderArtwork(action: ribbonAction, title: playlist.title)
                     } else {
                         featuredStyle.headerArtwork
                             .frame(width: 240, height: 240)
@@ -416,17 +436,8 @@ public struct PlaylistDetailView: View {
                             .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.detailCover, style: .continuous))
                     }
                 } else if hasFeaturedHeader {
-                    HomeRibbonBackdrop(action: isHotChart ? .hotSongs : .dailySongs, isActive: scenePhase != .background)
-                        .overlay {
-                            Text(isHotChart ? HomeQuickAction.hotSongs.title : playlist.title)
-                                .font(.title2.bold())
-                                .foregroundStyle(.white)
-                                .multilineTextAlignment(.center)
-                                .padding(.horizontal, 16)
-                                .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
-                        }
-                        .frame(width: 240, height: 240)
-                        .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.detailCover, style: .continuous))
+                    FeaturedRibbonHeaderArtwork(action: isHotChart ? .hotSongs : .dailySongs,
+                                                title: isHotChart ? HomeQuickAction.hotSongs.title : playlist.title)
                 } else {
                     LibraryArtworkSurface(content: Group {
                         if matchingPreview?.usesPlaceholderCover == true {
@@ -769,7 +780,7 @@ public struct PlaylistDetailView: View {
             ArtworkView(artwork: visibleArtwork,
                         contentID: artworkContentID(for: playlist),
                         previewArtwork: fallbackPreview, cornerRadius: DesignTokens.Radius.detailCover,
-                        onCoverSize: { coverSize = $0 })
+                        onCoverSize: { if coverSize != $0 { coverSize = $0 } })
         }
     }
 

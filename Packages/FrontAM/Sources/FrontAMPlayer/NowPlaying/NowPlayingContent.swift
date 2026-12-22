@@ -1395,6 +1395,7 @@ private struct PlaybackLinkedBackdrop: View {
             onFrameChange: onFrameChange,
             onPaletteChange: { geometry.palette = $0 }
         )
+        .allowsHitTesting(false)
     }
 }
 

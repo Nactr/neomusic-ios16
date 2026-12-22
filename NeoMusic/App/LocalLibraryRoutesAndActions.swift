@@ -1,3 +1,4 @@
+import Combine
 import FrontAMNavigation
 import FrontAMPlayer
 import SwiftUI
@@ -73,7 +74,8 @@ extension AppContainer {
                     case .hiRes: .hiRes
                 }
                 return PlayerAudioQuality(title: quality.title, kind: kind)
-            }, openAudioQualitySettings: openAudioQualitySettings)
+            }, openAudioQualitySettings: openAudioQualitySettings,
+            changePublisher: objectWillChange.map { _ in () }.eraseToAnyPublisher())
     }
 
     private func collection(_ route: LibraryRoute) -> (title: String, songs: [LibrarySongItem])? {

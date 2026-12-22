@@ -293,19 +293,24 @@ final class PlaylistTrackCell: UICollectionViewListCell {
     private func applyLayoutMode(force: Bool) {
         let isAccessibility = accessibilityLayoutEnabled || traitCollection.preferredContentSizeCategory.isAccessibilityCategory
         let useWide = traitCollection.horizontalSizeClass == .regular && !isAccessibility
-        guard force || activeWideLayout != useWide else { return }
-        activeWideLayout = useWide
+        // configure() calls this for every dequeued cell; only touch the
+        // constraint sets when the mode actually flips (deactivate +
+        // activate of the same set invalidated layout per cell while
+        // scrolling). Duration text still refreshes for the new song.
+        if force && activeWideLayout == nil || activeWideLayout != useWide {
+            activeWideLayout = useWide
 
-        if useWide {
-            NSLayoutConstraint.deactivate(compactConstraints)
-            NSLayoutConstraint.activate(wideConstraints)
-        } else {
-            NSLayoutConstraint.deactivate(wideConstraints)
-            NSLayoutConstraint.activate(compactConstraints)
+            if useWide {
+                NSLayoutConstraint.deactivate(compactConstraints)
+                NSLayoutConstraint.activate(wideConstraints)
+            } else {
+                NSLayoutConstraint.deactivate(wideConstraints)
+                NSLayoutConstraint.activate(compactConstraints)
+            }
+
+            subtitleLabel.isHidden = useWide
+            wideArtistLabel.isHidden = !useWide
         }
-
-        subtitleLabel.isHidden = useWide
-        wideArtistLabel.isHidden = !useWide
         let durationText = song.flatMap { formattedTrackDuration($0.duration) }
         durationLabel.text = useWide ? durationText : nil
         durationLabel.isHidden = !useWide || durationText == nil

@@ -80,6 +80,12 @@ struct HostedLibraryCardArtwork<Content: View>: UIViewRepresentable {
 
 /// Shared Apple Music-style hero card container unifying typography, brand badge,
 /// rounded clipping, drop shadow, and optional zoom-source hosting without `AnyView`.
+/// Same Low Power treatment as FrontAM's homeCardShadowColor: the
+/// offscreen alpha-mask pass per hero card is dropped, animation stays.
+private var heroCardShadowColor: Color {
+    ProcessInfo.processInfo.isLowPowerModeEnabled ? .clear : .black.opacity(0.18)
+}
+
 struct HeroCardShell<Background: View>: View {
     struct ZoomSource {
         let sources: LibraryArtworkSources
@@ -112,7 +118,7 @@ struct HeroCardShell<Background: View>: View {
                     .background {
                         RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard)
                             .fill(Color(.systemBackground))
-                            .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 6)
+                            .shadow(color: heroCardShadowColor, radius: 8, x: 0, y: 6)
                     }
                     .overlay {
                         HostedLibraryCardArtwork(
@@ -133,7 +139,7 @@ struct HeroCardShell<Background: View>: View {
                     .background {
                         RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard)
                             .fill(Color(.systemBackground))
-                            .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 6)
+                            .shadow(color: heroCardShadowColor, radius: 8, x: 0, y: 6)
                     }
                     .contentShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard))
             }

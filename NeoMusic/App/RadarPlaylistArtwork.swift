@@ -373,18 +373,21 @@ enum RadarPlaylistArtworkStore {
 private struct RadarDetailHeroArtwork: View {
     let theme: RadarPlaylistTheme
     @Environment(\.scenePhase) private var scenePhase
-    @State private var isAppeared = true
+    @State private var isVisible = false
     @State private var loadedHero: (theme: RadarPlaylistTheme, image: UIImage)?
 
     var body: some View {
         if theme == .privateRadar {
+            // Visibility probe, not onAppear: the header lives in the
+            // track list's hosted header cell, which stays "appeared"
+            // while scrolled far offscreen — the wave Canvas kept
+            // redrawing at 30fps under the scrolling list.
             RadarHeroWaveBackdrop(
                 theme: theme,
-                isActive: isAppeared && scenePhase != .background,
+                isActive: isVisible && scenePhase != .background,
                 centerYFraction: 0.50
             )
-            .onAppear { isAppeared = true }
-            .onDisappear { isAppeared = false }
+            .onScrollVisibilityChangeCompat(threshold: 0.01) { isVisible = $0 }
         } else {
             let resolved = RadarPlaylistArtworkRenderer.cachedHeroImage(for: theme)
                 ?? (loadedHero?.theme == theme ? loadedHero?.image : nil)

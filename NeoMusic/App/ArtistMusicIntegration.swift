@@ -448,9 +448,17 @@ import SwiftUI
                                       timeZone: NeteaseArtistAlbum.releaseTimeZone).year().month().day()
         return date.formatted(format)
     }
+    /// The per-route detail state the destination view must observe
+    /// directly: rebuild() publishes into this nested object, and
+    /// ObservableObject does not forward its changes to the integration.
+    func detailState(for route: LibraryRoute) -> DetailState {
+        guard let id = Self.number(route) else { return DetailState() }
+        return state((route.isCatalogAlbum ? "album:" : "artist:") + String(id))
+    }
     func destination(_ route: LibraryRoute) -> AnyView? {
         guard container.catalog.handles(route) else { return nil }
-        return AnyView(ArtistCatalogDestination(route: route, integration: self))
+        return AnyView(ArtistCatalogDestination(route: route, integration: self,
+                                                detailState: detailState(for: route)))
     }
     func load(_ route: LibraryRoute) async {
         guard store?.userID == owner, let id = Self.number(route) else { return }

@@ -23,6 +23,40 @@ public struct CollectionPagePalette: Equatable, Sendable {
     public let highlight: UIColor
     public let swiped: UIColor
 
+    /// Palettes are rebuilt from the same page color constantly while
+    /// scrolling (separator handler per cell, cell configuration, row
+    /// palette on every configuration update), and each build runs two
+    /// 14-step contrast bisections plus gamut mapping. Memoize by the
+    /// exact resolved components; a page only ever uses a handful of
+    /// backgrounds, so the table stays tiny.
+    private struct CacheKey: Hashable {
+        let red: UInt64
+        let green: UInt64
+        let blue: UInt64
+        let alpha: UInt64
+        let isDark: Bool
+    }
+
+    private final class PaletteCache: @unchecked Sendable {
+        private let lock = NSLock()
+        private var entries: [CacheKey: CollectionPagePalette] = [:]
+
+        func palette(for key: CacheKey) -> CollectionPagePalette? {
+            lock.lock()
+            defer { lock.unlock() }
+            return entries[key]
+        }
+
+        func store(_ palette: CollectionPagePalette, for key: CacheKey) {
+            lock.lock()
+            if entries.count >= 64 { entries.removeAll() }
+            entries[key] = palette
+            lock.unlock()
+        }
+    }
+
+    private static let cache = PaletteCache()
+
     public init(background: UIColor, isDark: Bool) {
         let traits = UITraitCollection(userInterfaceStyle: isDark ? .dark : .light)
         let resolved = background.resolvedColor(with: traits)
@@ -37,6 +71,23 @@ public struct CollectionPagePalette: Equatable, Sendable {
             self.separator = .separator.resolvedColor(with: traits)
             self.highlight = .tertiarySystemFill.resolvedColor(with: traits)
             self.swiped = resolved
+            return
+        }
+
+        let cacheKey = CacheKey(
+            red: Double(red).bitPattern,
+            green: Double(green).bitPattern,
+            blue: Double(blue).bitPattern,
+            alpha: Double(alpha).bitPattern,
+            isDark: isDark
+        )
+        if let cached = Self.cache.palette(for: cacheKey) {
+            self.metrics = cached.metrics
+            self.secondary = cached.secondary
+            self.icon = cached.icon
+            self.separator = cached.separator
+            self.highlight = cached.highlight
+            self.swiped = cached.swiped
             return
         }
 
@@ -89,6 +140,8 @@ public struct CollectionPagePalette: Equatable, Sendable {
         self.separator = Self.surfaceColor(delta: 0.105, darkBoost: 0.165, chromaScale: 0.65, metrics: metrics, isDark: isDark)
         self.highlight = Self.surfaceColor(delta: 0.065, darkBoost: 0.145, chromaScale: 0.78, metrics: metrics, isDark: isDark)
         self.swiped = Self.surfaceColor(delta: 0.048, darkBoost: 0.125, chromaScale: 0.82, metrics: metrics, isDark: isDark)
+
+        Self.cache.store(self, for: cacheKey)
     }
 
     public static func == (lhs: Self, rhs: Self) -> Bool {

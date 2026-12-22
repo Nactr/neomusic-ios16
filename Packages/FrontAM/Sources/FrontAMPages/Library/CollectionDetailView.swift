@@ -226,7 +226,10 @@ private struct CollectionDetailContent: View {
     @ScaledMetric(relativeTo: .subheadline) private var albumFooterFontSize: CGFloat = 15
     @State private var query = ""
     @State private var isConfirmingAlbumDeletion = false
-    @StateObject private var headerScrollDistance = PlaylistScrollDistance()
+    // @State, not @StateObject: see PlaylistDetailView.dailyScroll —
+    // observing the per-point scroll publishes re-ran this page's body
+    // (and the track-list update) on every scroll frame.
+    @State private var headerScrollDistance = PlaylistScrollDistance()
     @StateObject private var searchProjection = AsyncListProjection<TrackFilterProjectionInput, TrackFilterProjectionResult>()
 
     private var isFavorites: Bool {
@@ -532,7 +535,7 @@ private struct CollectionDetailContent: View {
                         contentID: matchingPreview?.contentID ?? detail.route.map { String(describing: $0) },
                         previewArtwork: matchingPreview?.artwork,
                         cornerRadius: DesignTokens.Radius.detailCover, isZoomAlignmentTarget: detail.kind == .album,
-                        onCoverSize: { coverSize = $0 })
+                        onCoverSize: { if coverSize != $0 { coverSize = $0 } })
                 .detailCoverShadow(on: pageBackground, coverSize: coverSize)
         }
     }

@@ -24,10 +24,10 @@ struct RoamingFanBackdrop: View {
     private static let plum = Color(.sRGB, red: 0x50 / 255, green: 0x26 / 255, blue: 0x95 / 255)
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: !runs)) { tick in
-            let seconds = clock.elapsed(at: tick.date) * Self.playbackRate
-            let phase = reduceMotion ? 0 : seconds.truncatingRemainder(dividingBy: 11.06)
-            ZStack {
+        // Static layers live outside the TimelineView: only the
+        // sheen opacity animates, so the five gradients are not
+        // rebuilt/diffed on every 30fps tick while scrolling.
+        ZStack {
                 // Opaque base: emerald -> sapphire -> violet diagonal flow,
                 // matching the shader's 16-degree aurora axis.
                 LinearGradient(
@@ -62,14 +62,17 @@ struct RoamingFanBackdrop: View {
                     endRadius: 260
                 )
                 // Animated sheen only; never the sole fill.
-                LinearGradient(
-                    colors: [.white.opacity(0.28), .white.opacity(0.04), .white.opacity(0.18)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .opacity(0.65 + 0.35 * sin(phase))
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: !runs)) { tick in
+                    let seconds = clock.elapsed(at: tick.date) * Self.playbackRate
+                    let phase = reduceMotion ? 0 : seconds.truncatingRemainder(dividingBy: 11.06)
+                    LinearGradient(
+                        colors: [.white.opacity(0.28), .white.opacity(0.04), .white.opacity(0.18)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                    .opacity(0.65 + 0.35 * sin(phase))
+                }
             }
-        }
         .onAppear { clock.setActive(runs) }
         .onChangeCompat(of: runs) { _, active in clock.setActive(active) }
         .onDisappear { clock.setActive(false) }

@@ -73,9 +73,20 @@ public final class FrontAMNavigationChrome: NSObject, UISearchResultsUpdating, U
         setColorScheme(scheme, navigationBar: scheme)
     }
     package func setColorScheme(_ scheme: ColorScheme?, navigationBar: ColorScheme?) {
-        colorScheme = scheme
-        navigationBarScheme = navigationBar
-        controller?.overrideUserInterfaceStyle = scheme.map { UIUserInterfaceStyle($0) } ?? .unspecified
+        // Callers re-assert the scheme on scroll-driven preference and
+        // backdrop updates; writing the same values still published
+        // objectWillChange to every chrome-observing view (toolbars,
+        // search markers) and re-applied the interface style.
+        let style = scheme.map { UIUserInterfaceStyle($0) } ?? .unspecified
+        if colorScheme == scheme, navigationBarScheme == navigationBar,
+           controller?.overrideUserInterfaceStyle == style {
+            return
+        }
+        if colorScheme != scheme { colorScheme = scheme }
+        if navigationBarScheme != navigationBar { navigationBarScheme = navigationBar }
+        if controller?.overrideUserInterfaceStyle != style {
+            controller?.overrideUserInterfaceStyle = style
+        }
         guard let controller, let navigation = controller.navigationController,
               navigation.topViewController === controller else { return }
         onColorSchemeChange(self)
@@ -265,17 +276,29 @@ package struct FrontAMSearchResultsScrollMarker: UIViewRepresentable {
     package final class Attachment: UIView {
         var identifier = ""
         weak var chrome: FrontAMNavigationChrome?
+        private weak var reportedScrollView: UIScrollView?
+        private var reportedIdentifier: String?
 
         override public func didMoveToWindow() {
             super.didMoveToWindow()
+            if window == nil {
+                reportedScrollView = nil
+                reportedIdentifier = nil
+            }
             reportScrollView()
         }
 
         func reportScrollView() {
             guard window != nil, let chrome else { return }
+            // One marker rides in every search row's background and
+            // updateUIView fires on each row update; skip the ancestor
+            // walk once this marker has registered its scroll view.
+            if reportedScrollView != nil, reportedIdentifier == identifier { return }
             var ancestor = superview
             while let view = ancestor {
                 if let scrollView = view as? UIScrollView {
+                    reportedScrollView = scrollView
+                    reportedIdentifier = identifier
                     chrome.registerSearchResultsScrollView(scrollView, identifier: identifier)
                     return
                 }

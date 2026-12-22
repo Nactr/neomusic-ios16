@@ -241,10 +241,15 @@ public extension View {
                                                   of transform: @escaping (GeometryProxy) -> Value,
                                                   action: @escaping (Value) -> Void) -> some View {
         background {
+            // Measurement only: the full-frame GeometryReader/Color.clear
+            // must never intercept touches meant for views below the
+            // measured view (e.g. the bottom-controls overlay sits above
+            // the song title/artist/star/menu row on short screens).
             GeometryReader { proxy in
                 Color.clear.preference(key: FrontAMGeometryPreferenceKey<Value>.self,
                                        value: transform(proxy))
             }
+            .allowsHitTesting(false)
         }
         .onPreferenceChange(FrontAMGeometryPreferenceKey<Value>.self) { value in
             if let value { action(value) }
@@ -584,6 +589,11 @@ public struct FrontAMGestureRecognizerHost<Recognizer: UIGestureRecognizer>: UIV
         }
         guard let recognizer = coordinator.recognizer else { return }
         updateRecognizer(recognizer)
+        // Hosted recognizers observe/drag on an ancestor view; they must
+        // never delay touch delivery to buttons underneath, or taps on
+        // menu/star buttons in the player appear dead.
+        recognizer.delaysTouchesBegan = false
+        recognizer.delaysTouchesEnded = false
         DispatchQueue.main.async { [weak view] in
             guard let host = view?.superview, recognizer.view !== host else { return }
             recognizer.view?.removeGestureRecognizer(recognizer)

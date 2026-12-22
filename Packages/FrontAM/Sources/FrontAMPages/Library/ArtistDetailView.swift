@@ -73,7 +73,10 @@ public struct ArtistDetailView: View {
     @State private var shareSource = ArtistShareSource()
     /// Scroll-driven dimming lives in an observable box so only the page fill and backdrop
     /// re-render while scrolling; the rest of the page body stays untouched.
-    @StateObject private var shade = ArtistScrollShade()
+    // @State, not @StateObject: ArtistPageFill observes the shade; the
+    // page body only passes it through, so subscribing here would
+    // re-render the whole page on every scroll-driven shade publish.
+    @State private var shade = ArtistScrollShade()
     @State private var menuCenter: CGPoint?
     @State private var headerMenuScheme: ColorScheme?
     @State private var artworkBackground: (artwork: Artwork?, color: ArtistBackdropColor?)?

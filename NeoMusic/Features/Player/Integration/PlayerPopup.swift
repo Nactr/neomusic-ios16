@@ -70,7 +70,10 @@ private struct OptionalPlayerToastModifier: ViewModifier {
     func body(content: Content) -> some View {
         content.overlay {
             if let toasts {
-                Color.clear.libraryToasts(toasts)
+                // Full-screen transparent base only positions the toast;
+                // it must not swallow touches to the player underneath.
+                // The toast overlay added by libraryToasts stays tappable.
+                Color.clear.allowsHitTesting(false).libraryToasts(toasts)
                     .environment(\.openLibraryRoute, OpenLibraryRouteAction(handler: openRoute))
             }
         }

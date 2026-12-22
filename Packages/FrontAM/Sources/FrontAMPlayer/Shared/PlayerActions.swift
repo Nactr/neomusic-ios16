@@ -1,4 +1,5 @@
 // Source: NeoDizzy / MeloX-derived song menu presentation (GPL-3.0).
+import Combine
 import FrontAMCore
 import SwiftUI
 import UIKit
@@ -87,6 +88,8 @@ struct ReferenceSongMenuContents: View {
     private let notifyAction: (PlayerNotice) -> Void
     private let audioQualityLookup: ((String) -> PlayerAudioQuality?)?
     private let audioQualitySettingsAction: (() -> Void)?
+    private var changeCancellable: AnyCancellable?
+    private var changeForwardScheduled = false
     public init(isFavorite: @escaping (String) -> Bool, toggleFavorite: @escaping (String) -> Void,
          addToPlaylist: @escaping (String) -> Void, openAlbum: @escaping (String) -> Void,
          openArtist: @escaping (String) -> Void, artistNames: ((String) -> [String])? = nil,
@@ -96,7 +99,14 @@ struct ReferenceSongMenuContents: View {
          notify: @escaping (PlayerNotice) -> Void = { _ in },
          completesFavoriteSynchronously: ((String) -> Bool)? = nil,
          audioQuality: ((String) -> PlayerAudioQuality?)? = nil,
-         openAudioQualitySettings: (() -> Void)? = nil) {
+         openAudioQualitySettings: (() -> Void)? = nil,
+         // iOS 16: favorite/artist/album lookups read external stores that
+         // player views do not observe (the @Observable original tracked
+         // those reads). Forwarding the owner's objectWillChange makes
+         // FavoriteButton/SongMenuHost re-read isFavorite/artistNames
+         // after the underlying library changes, instead of showing a
+         // stale star / stale menu until the track changes.
+         changePublisher: AnyPublisher<Void, Never>? = nil) {
         artistLookup = artistNames; namedArtistAction = openNamedArtist
         favoriteLookup = isFavorite; favoriteAction = toggleFavorite; favoriteCompletesSynchronously = completesFavoriteSynchronously
         playlistAction = addToPlaylist; albumAction = openAlbum; artistAction = openArtist
@@ -105,6 +115,21 @@ struct ReferenceSongMenuContents: View {
         notifyAction = notify
         audioQualityLookup = audioQuality
         audioQualitySettingsAction = openAudioQualitySettings
+        if let changePublisher {
+            changeCancellable = changePublisher.sink { [weak self] in
+                Task { @MainActor in
+                    guard let self, !self.changeForwardScheduled else { return }
+                    self.changeForwardScheduled = true
+                    // objectWillChange fires in willSet; defer one hop so
+                    // re-reads see the updated store values, and coalesce
+                    // bursts into a single invalidation.
+                    Task { @MainActor in
+                        self.changeForwardScheduled = false
+                        self.objectWillChange.send()
+                    }
+                }
+            }
+        }
     }
     public func isFavorite(_ track: PlayerTrack) -> Bool { favoriteLookup(track.id) }
     public func addToPlaylist(_ track: PlayerTrack) { playlistAction(track.id) }
@@ -125,6 +150,8 @@ struct ReferenceSongMenuContents: View {
         let removing = isFavorite(track)
         let completesImmediately = favoriteCompletesSynchronously?(track.id) ?? true
         favoriteAction(track.id)
+        // Refresh star/menu state even when no changePublisher is wired.
+        objectWillChange.send()
         if completesImmediately {
             feedbackAction()
             notify(removing ? .unfavorited : .favorited)

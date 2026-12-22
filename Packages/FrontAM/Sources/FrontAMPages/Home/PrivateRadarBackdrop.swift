@@ -12,7 +12,9 @@ struct PrivateRadarBackdrop: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: !runs)) { tick in
             let elapsed = reduceMotion ? 0 : clock.elapsed(at: tick.date) * Self.playbackRate
-            Canvas { context, size in
+            // Opaque: layer 0 fills the whole card, so the compositor
+            // need not alpha-blend the canvas over the fallback color.
+            Canvas(opaque: true) { context, size in
                 HeartCornerWaveEngine.draw(context, size: size, time: elapsed)
             }
         }

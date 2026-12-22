@@ -24,6 +24,13 @@ struct NowPlayingArtistButton: View {
         fontSizeIsScaled || fontSize == 20 ? lineHeight : scaledLineHeight
     }
 
+    // The title row sits directly above the artist row and has no button
+    // of its own; extend the artist menu button's hit area upward over
+    // the title so tapping the song title opens the same
+    // album/artist menu (Apple Music behaviour). Visual layout is
+    // unchanged: the button title is clear and only its frame grows.
+    private static let titleHitExpansion: CGFloat = 28
+
     var body: some View {
         if interactive {
             label
@@ -36,6 +43,8 @@ struct NowPlayingArtistButton: View {
                 )
                 .overlay {
                     NowPlayingArtistMenuButton(track: track, lineHeight: resolvedLineHeight)
+                        .frame(height: max(28, resolvedLineHeight) + Self.titleHitExpansion)
+                        .offset(y: -Self.titleHitExpansion / 2)
                 }
         } else {
             label.frame(height: resolvedLineHeight)
@@ -141,7 +150,14 @@ private struct NowPlayingArtistMenuButton: UIViewRepresentable {
 
     private func configure(_ button: UIButton, coordinator: PlayerArtistMenuController) {
         let changed = coordinator.bind(track: track, actions: actions)
-        guard changed || !coordinator.hasConfiguredButton else { return }
+        // Rebuild when the menu content changes, not only when the track
+        // changes: destinations/album can arrive after first render
+        // (catalog/library still loading), and the previous early return
+        // left button.menu == nil for the whole track, so tapping the
+        // title/artist did nothing.
+        let signature = coordinator.menuSignature()
+        guard changed || !coordinator.hasConfiguredButton
+                || signature != coordinator.configuredMenuSignature else { return }
         if changed {
             button.contextMenuInteraction?.dismissMenu()
         }
@@ -149,13 +165,15 @@ private struct NowPlayingArtistMenuButton: UIViewRepresentable {
         button.accessibilityLabel = track.artists
         button.isEnabled = !track.artists.isEmpty
         coordinator.hasConfiguredButton = true
+        coordinator.configuredMenuSignature = signature
         button.menu = coordinator.menu()
         button.showsMenuAsPrimaryAction = true
         button.preferredMenuElementOrder = .fixed
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: ExpandedHitTestArtistButton, context: Context) -> CGSize? {
-        CGSize(width: proposal.width ?? uiView.intrinsicContentSize.width, height: max(28, lineHeight))
+        CGSize(width: proposal.width ?? uiView.intrinsicContentSize.width,
+               height: max(max(28, lineHeight), proposal.height ?? 0))
     }
 
     static func dismantleUIView(_ uiView: ExpandedHitTestArtistButton, coordinator: PlayerArtistMenuController) {
@@ -174,6 +192,7 @@ private final class ExpandedHitTestArtistButton: PlayerBackdropMenuButton {
     private var track: PlayerTrack?
     private weak var actions: PlayerActions?
     var hasConfiguredButton = false
+    var configuredMenuSignature: String?
 
     @discardableResult
     func bind(track: PlayerTrack?, actions: PlayerActions) -> Bool {
@@ -187,7 +206,16 @@ private final class ExpandedHitTestArtistButton: PlayerBackdropMenuButton {
 
     func destinations() -> [String] {
         guard let track, !track.artists.isEmpty else { return [] }
-        return actions?.artistNames(for: track) ?? []
+        let names = actions?.artistNames(for: track) ?? []
+        // Fall back to the displayed artist text so the menu always has
+        // an artist entry (and therefore opens) even when the lookup
+        // cannot resolve the track yet; openArtist re-resolves by name.
+        return names.isEmpty ? [track.artists] : names
+    }
+
+    func menuSignature() -> String {
+        guard let track else { return "" }
+        return ([track.albumTitle] + destinations()).joined(separator: "\u{1}")
     }
 
     func menu() -> UIMenu? {

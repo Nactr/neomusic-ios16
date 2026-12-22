@@ -46,7 +46,7 @@ public struct PlaylistSongArtwork: View {
     @State private var coverSize: CGSize?
 
     public var body: some View {
-        ArtworkView(artwork: song.artwork, cornerRadius: cornerRadius, onCoverSize: { coverSize = $0 })
+        ArtworkView(artwork: song.artwork, cornerRadius: cornerRadius, onCoverSize: { if coverSize != $0 { coverSize = $0 } })
             .environment(\.nativeArtworkSurfaceEnabled, false)
             .songPlaybackOverlay(songID: song.id, cornerRadius: cornerRadius, coverSize: coverSize)
     }

@@ -7,6 +7,14 @@ extension LibraryRoute {
 struct ArtistCatalogDestination: View {
     let route: LibraryRoute
     @ObservedObject var integration: ArtistMusicIntegration
+    /// The loaded detail lives in this nested ObservableObject, not in a
+    /// @Published property of the integration. @Observable tracked the
+    /// nested reads in body for free; ObservableObject does not forward
+    /// a child's objectWillChange, so without observing the state itself
+    /// the page never re-rendered when the load landed and stayed on its
+    /// loading fill (black for artists, the detail-loading mask's solid
+    /// page color for albums).
+    @ObservedObject var detailState: ArtistMusicIntegration.DetailState
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.libraryNavigationPreview) private var navigationPreview
     @State private var needsForegroundReload = false

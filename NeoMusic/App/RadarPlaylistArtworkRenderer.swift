@@ -584,7 +584,8 @@ struct RadarHeroWaveBackdrop: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion || !isActive)) { _ in
             let elapsed = reduceMotion ? 0 : RadarHeroWaveClock.clock.elapsed()
-            Canvas { context, size in
+            // Opaque: the paper color fills the whole card first.
+            Canvas(opaque: true) { context, size in
                 context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(theme.paperRGB.color))
                 let center = CGPoint(
                     x: size.width * 0.5,

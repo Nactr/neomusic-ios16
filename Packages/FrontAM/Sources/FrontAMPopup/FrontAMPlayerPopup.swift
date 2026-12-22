@@ -220,11 +220,11 @@ public struct FrontAMPlayerPopup<MissingArtwork: View, ExpandedContent: View>: V
 
     /// Static translucent fill approximating the chrome material's
     /// resting color, without sampling/blurring what's underneath.
-    private static let solidBarColor = UIColor { trait in
+    private static var solidBarColor: UIColor { UIColor { trait in
         trait.userInterfaceStyle == .dark
             ? UIColor(white: 0.16, alpha: 0.94)
             : UIColor(white: 0.97, alpha: 0.94)
-    }
+    } }
 
     private static func applySolidBarBackground(to bar: LNPopupBar) {
         func solidified(_ appearance: LNPopupBarAppearance) -> LNPopupBarAppearance? {

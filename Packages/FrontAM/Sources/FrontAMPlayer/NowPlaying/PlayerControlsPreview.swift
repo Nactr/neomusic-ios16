@@ -5,7 +5,7 @@ public struct PlayerControlsPreview: View {
     let song: PlayerTrack
     @ObservedObject var actions: PlayerActions
     public init(player: PlayerState, song: PlayerTrack, actions: PlayerActions) {
-        _player = ObservedObject(wrappedValue: player; self.song = song; self.actions = actions)
+        _player = ObservedObject(wrappedValue: player); self.song = song; _actions = ObservedObject(wrappedValue: actions)
     }
     public var body: some View {
         ZStack {

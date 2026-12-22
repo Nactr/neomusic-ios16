@@ -13,7 +13,7 @@ public struct FullScreenPlayerView<ArtworkTransition: ViewModifier>: View {
                 isActive: Bool = true, onDismiss: (() -> Void)? = nil,
                 onPresentationColorSchemeChange: ((ColorScheme) -> Void)? = nil,
                 artworkTransition: ArtworkTransition) {
-        _player = ObservedObject(wrappedValue: player; self.services = services; self.initialPage = initialPage)
+        _player = ObservedObject(wrappedValue: player); _services = ObservedObject(wrappedValue: services); self.initialPage = initialPage
         self.isActive = isActive; self.onDismiss = onDismiss; self.artworkTransition = artworkTransition
         self.onPresentationColorSchemeChange = onPresentationColorSchemeChange
     }

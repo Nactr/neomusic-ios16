@@ -134,8 +134,8 @@ public struct LibraryHomeView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(pageText("新建播放列表"), systemImage: "text.badge.plus") { isCreatingPlaylist = true }
                         .disabled(!isContentReady)
+                        .matchedTransitionSourceCompat(id: "newPlaylist", in: playlistCreationTransition)
                 }
-                .matchedTransitionSourceCompat(id: "newPlaylist", in: playlistCreationTransition)
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu(pageText("更多"), systemImage: "ellipsis") {
                         Button(pageText("编辑置顶"), systemImage: "pin") { isEditingPinned = true }
@@ -304,9 +304,9 @@ private struct RecentlyAddedCollection: UIViewRepresentable {
         let animationsWereEnabled = UIView.areAnimationsEnabled
         UIView.setAnimationsEnabled(animated)
         defer { UIView.setAnimationsEnabled(animationsWereEnabled) }
-        context.animate {
-            context.coordinator.update(with: self, environment: context.environment, animated: animated)
-        }
+        // iOS 16: UIViewRepresentableContext.animate is iOS 18; animations
+        // are already enabled/disabled above, so update directly.
+        context.coordinator.update(with: self, environment: context.environment, animated: animated)
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UICollectionView, context: Context) -> CGSize? {

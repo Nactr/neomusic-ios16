@@ -13,7 +13,8 @@ public struct FrontAMObservedPlaylistSource: DynamicProperty {
     }
 
     public mutating func update() {
-        box.retarget(wrappedValue.frontAMObjectWillChange)
+        let packed = FrontAMUncheckedBox((box, wrappedValue))
+        MainActor.assumeIsolated { packed.value.0.retarget(packed.value.1.frontAMObjectWillChange) }
     }
 }
 
@@ -27,6 +28,7 @@ public struct FrontAMObservedPlaylistSourceOptional: DynamicProperty {
     }
 
     public mutating func update() {
-        box.retarget(wrappedValue?.frontAMObjectWillChange)
+        let packed = FrontAMUncheckedBox((box, wrappedValue))
+        MainActor.assumeIsolated { packed.value.0.retarget(packed.value.1?.frontAMObjectWillChange) }
     }
 }

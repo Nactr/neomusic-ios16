@@ -39,7 +39,7 @@ private struct PlaylistSignInDestination {
 }
 
 extension EnvironmentValues {
-    private struct FrontAMEntry_playlistSignInDestinationKey: EnvironmentKey { static let defaultValue: PlaylistSignInDestination? = nil }
+    private struct FrontAMEntry_playlistSignInDestinationKey: EnvironmentKey { static var defaultValue: PlaylistSignInDestination? { nil } }
     private var playlistSignInDestination: PlaylistSignInDestination? {
         get { self[FrontAMEntry_playlistSignInDestinationKey.self] }
         set { self[FrontAMEntry_playlistSignInDestinationKey.self] = newValue }

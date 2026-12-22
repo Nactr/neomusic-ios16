@@ -202,7 +202,7 @@ extension EnvironmentValues {
         }
         set { storedOpenLibraryRoute = newValue }
     }
-    private struct FrontAMEntry_libraryNavigationPreviewKey: EnvironmentKey { static let defaultValue: LibraryNavigationPreview? = nil }
+    private struct FrontAMEntry_libraryNavigationPreviewKey: EnvironmentKey { static var defaultValue: LibraryNavigationPreview? { nil } }
     public var libraryNavigationPreview: LibraryNavigationPreview? {
         get { self[FrontAMEntry_libraryNavigationPreviewKey.self] }
         set { self[FrontAMEntry_libraryNavigationPreviewKey.self] = newValue }

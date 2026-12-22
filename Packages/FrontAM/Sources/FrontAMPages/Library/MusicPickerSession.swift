@@ -151,7 +151,7 @@ public struct MusicPickerSource {
 }
 
 extension EnvironmentValues {
-    private struct FrontAMEntry_musicPickerSourceKey: EnvironmentKey { static let defaultValue: MusicPickerSource? = nil }
+    private struct FrontAMEntry_musicPickerSourceKey: EnvironmentKey { static var defaultValue: MusicPickerSource? { nil } }
     public var musicPickerSource: MusicPickerSource? {
         get { self[FrontAMEntry_musicPickerSourceKey.self] }
         set { self[FrontAMEntry_musicPickerSourceKey.self] = newValue }

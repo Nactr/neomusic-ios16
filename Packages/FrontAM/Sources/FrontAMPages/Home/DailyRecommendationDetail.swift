@@ -53,7 +53,7 @@ extension EnvironmentValues {
     }
 
     /// Custom full-bleed editorial style for specialized playlists such as radar mixes.
-    private struct FrontAMEntry_featuredPlaylistDetailStyleKey: EnvironmentKey { static let defaultValue: FeaturedPlaylistDetailStyle? = nil }
+    private struct FrontAMEntry_featuredPlaylistDetailStyleKey: EnvironmentKey { static var defaultValue: FeaturedPlaylistDetailStyle? { nil } }
     public var featuredPlaylistDetailStyle: FeaturedPlaylistDetailStyle? {
         get { self[FrontAMEntry_featuredPlaylistDetailStyleKey.self] }
         set { self[FrontAMEntry_featuredPlaylistDetailStyleKey.self] = newValue }

@@ -20,7 +20,7 @@ public struct PlaylistDraftSnapshot: Equatable {
 }
 
 extension EnvironmentValues {
-    private struct FrontAMEntry_frontAMPlaylistEditorInitialTextKey: EnvironmentKey { static let defaultValue: (title: String, description: String)? = nil }
+    private struct FrontAMEntry_frontAMPlaylistEditorInitialTextKey: EnvironmentKey { static var defaultValue: (title: String, description: String)? { nil } }
     public var frontAMPlaylistEditorInitialText: (title: String, description: String)? {
         get { self[FrontAMEntry_frontAMPlaylistEditorInitialTextKey.self] }
         set { self[FrontAMEntry_frontAMPlaylistEditorInitialTextKey.self] = newValue }

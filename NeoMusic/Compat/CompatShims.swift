@@ -78,23 +78,23 @@ final class CompatObservation {
 // MARK: - Environment keys (@Entry is iOS 18; @Environment(Type.self) is iOS 17)
 
 private struct SearchMusicIntegrationKey: EnvironmentKey {
-    static let defaultValue: SearchMusicIntegration? = nil
+    static var defaultValue: SearchMusicIntegration? { nil }
 }
 
 private struct ArtistMusicIntegrationKey: EnvironmentKey {
-    static let defaultValue: ArtistMusicIntegration? = nil
+    static var defaultValue: ArtistMusicIntegration? { nil }
 }
 
 private struct HomeMusicIntegrationKey: EnvironmentKey {
-    static let defaultValue: HomeMusicIntegration? = nil
+    static var defaultValue: HomeMusicIntegration? { nil }
 }
 
 private struct CompatNeteaseAccountKey: EnvironmentKey {
-    static let defaultValue: NeteaseAccount? = nil
+    static var defaultValue: NeteaseAccount? { nil }
 }
 
 private struct CompatPlaylistLibraryKey: EnvironmentKey {
-    static let defaultValue: PlaylistLibrary? = nil
+    static var defaultValue: PlaylistLibrary? { nil }
 }
 
 extension EnvironmentValues {

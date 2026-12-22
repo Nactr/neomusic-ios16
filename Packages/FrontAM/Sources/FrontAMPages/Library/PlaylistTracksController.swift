@@ -162,7 +162,7 @@ public final class PlaylistTracksController: UICollectionViewController, UIColle
                 return hostedCell(in: collection, at: path, identifier: "banner", host: bannerHost)
             case .sectionHeading(let title):
                 let cell = collection.dequeueReusableCell(withReuseIdentifier: "sectionHeading", for: path) as! UICollectionViewListCell
-                var content = UIListContentConfiguration.header()
+                var content = UIListContentConfiguration.cell() // iOS 16: .header() is iOS 18
                 content.text = title
                 content.textProperties.color = .label
                 content.textProperties.font = UIFontMetrics(forTextStyle: .subheadline)
@@ -548,7 +548,7 @@ public final class PlaylistTracksController: UICollectionViewController, UIColle
         return song(for: id)
     }
 
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+    public override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         if #available(iOS 17.0, *) {} else { collectionView.collectionViewLayout.invalidateLayout() }
     }
@@ -705,7 +705,7 @@ public final class PlaylistTracksController: UICollectionViewController, UIColle
         let projectedDistance = targetContentOffset.pointee.y - top
         guard velocity.y < -2 || (velocity.y < -0.5 && projectedDistance < scrollView.bounds.width) else { return }
         guard !environment.accessibilityReduceMotion,
-              let link = scrollView.window?.windowScene?.displayLink(target: self, selector: #selector(advanceHeaderReturn(_:))) else {
+              scrollView.window != nil else {
             targetContentOffset.pointee.y = top
             return
         }
@@ -713,10 +713,11 @@ public final class PlaylistTracksController: UICollectionViewController, UIColle
         let returnSpeed = abs(velocity.y) * 1000
         let duration = min(2.6, 7 * distance / returnSpeed)
         targetContentOffset.pointee.y = scrollView.contentOffset.y
-        headerReturn = (CACurrentMediaTime(), distance, duration, returnSpeed * duration / distance)
+        headerReturn = (time: CACurrentMediaTime(), distance: distance, duration: duration, slope: returnSpeed * duration / distance)
+        let link = CADisplayLink(target: self, selector: #selector(advanceHeaderReturn(_:)))
         returnLink = link
         link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
-        link.add(to: .main, forMode: .common)
+        link.add(to: RunLoop.main, forMode: RunLoop.Mode.common)
     }
 
     @objc private func advanceHeaderReturn(_ link: CADisplayLink) {

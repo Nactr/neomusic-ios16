@@ -15,7 +15,7 @@ public final class PlaylistScrollDistance: ObservableObject {
 }
 
 extension EnvironmentValues {
-    private struct FrontAMEntry_playlistScrollDistanceKey: EnvironmentKey { static let defaultValue: PlaylistScrollDistance? = nil }
+    private struct FrontAMEntry_playlistScrollDistanceKey: EnvironmentKey { static var defaultValue: PlaylistScrollDistance? { nil } }
     public var playlistScrollDistance: PlaylistScrollDistance? {
         get { self[FrontAMEntry_playlistScrollDistanceKey.self] }
         set { self[FrontAMEntry_playlistScrollDistanceKey.self] = newValue }

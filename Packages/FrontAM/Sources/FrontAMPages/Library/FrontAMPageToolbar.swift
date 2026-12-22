@@ -18,7 +18,7 @@ extension EnvironmentValues {
         get { self[FrontAMEntry_frontAMLinkedPlaylistProviderKey.self] }
         set { self[FrontAMEntry_frontAMLinkedPlaylistProviderKey.self] = newValue }
     }
-    private struct FrontAMEntry_frontAMPageToolbarAccessoryKey: EnvironmentKey { static let defaultValue: FrontAMPageToolbarAccessory? = nil }
+    private struct FrontAMEntry_frontAMPageToolbarAccessoryKey: EnvironmentKey { static var defaultValue: FrontAMPageToolbarAccessory? { nil } }
     public var frontAMPageToolbarAccessory: FrontAMPageToolbarAccessory? {
         get { self[FrontAMEntry_frontAMPageToolbarAccessoryKey.self] }
         set { self[FrontAMEntry_frontAMPageToolbarAccessoryKey.self] = newValue }

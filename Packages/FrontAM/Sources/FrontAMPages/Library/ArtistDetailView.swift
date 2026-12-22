@@ -92,7 +92,7 @@ public struct ArtistDetailView: View {
         let palette = CollectionPagePalette(background: fillUIColor, isDark: scheme == .dark)
         let barScheme = headerMenuScheme ?? scheme
         let barInk: Color = barScheme == .dark ? .white : .black
-        ScrollView {
+        return ScrollView {
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
                     Color.clear.frame(height: ArtistDetailBackdrop.coverHeight(isRegular: sizeClass == .regular) - 2)

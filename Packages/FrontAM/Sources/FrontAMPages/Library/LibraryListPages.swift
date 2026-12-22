@@ -125,6 +125,14 @@ private final class SongArtworkState: Equatable, ObservableObject {
 }
 
 extension Array where Element == LibrarySongItem {
+    /// iOS 16 stand-in for the stdlib's isTriviallyIdentical(to:):
+    /// same songs backed by the same artwork state objects.
+    func isTriviallyIdentical(to other: Self) -> Bool {
+        count == other.count && zip(self, other).allSatisfy {
+            $0.id == $1.id && $0.artworkIdentity == $1.artworkIdentity
+        }
+    }
+
     func matchesTrackProjection(_ other: Self) -> Bool {
         if isTriviallyIdentical(to: other) { return true }
         // Equal snapshots can still deliver future artwork updates through different handles.

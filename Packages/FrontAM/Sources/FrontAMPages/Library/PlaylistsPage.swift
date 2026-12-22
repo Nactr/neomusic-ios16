@@ -369,36 +369,9 @@ public struct PlaylistsListView: View {
         let input = currentInput
         let entries = projection.currentValue(for: input, fastPath: Self.fastPath, placeholder: { _ in [] })
         let resolved = projection.isResolved(for: input, fastPath: Self.fastPath)
-        content(entries)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if !isDownloadedScope, let status = library.onlineStatus {
-                    HStack(spacing: 10) {
-                        Text(status).font(.caption).foregroundStyle(.secondary)
-                        Spacer(minLength: 0)
-                        if !library.isRefreshingOnline, library.retryOnline != nil {
-                            Button(pageText("重试")) { Task { await library.retryOnline?() } }.font(.caption)
-                        }
-                    }.padding(.horizontal, DesignTokens.Spacing.pageMargin).padding(.vertical, 8)
-                        .background(Color(.systemBackground))
-                }
-            }
-            .overlay {
-                if resolved {
-                    if entries.isEmpty, folderID != nil, query.isEmpty, filter == .all {
-                        VStack(spacing: 11) {
-                            Image(systemName: "music.note.list")
-                                .font(.system(size: 50))
-                            Text(pageText("添加到此文件夹的播放列表将在这里显示。"))
-                                .font(.body)
-                        }
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, DesignTokens.Spacing.pageMargin)
-                    } else if entries.isEmpty {
-                        LibraryListEmptyState(noun: pageText("播放列表"), symbol: "music.note.list", query: $query, filter: $filter)
-                    }
-                }
-            }
+        let main = content(entries)
+            .safeAreaInset(edge: .top, spacing: 0) { onlineStatusBar }
+            .overlay { emptyOverlay(entries: entries, resolved: resolved) }
             .onChangeCompat(of: library.recentMove, initial: true) { _, _ in presentMoveToast() }
             .onChangeCompat(of: chrome?.isActive ?? true) { _, _ in presentMoveToast() }
             .libraryNavigationTitle(title)
@@ -420,30 +393,8 @@ public struct PlaylistsListView: View {
                     finish: input.finish
                 )
             }
-            .toolbar {
-                if !isDownloadedScope {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Menu {
-                            Button(pageText("新建播放列表"), systemImage: "text.badge.plus") { isCreatingPlaylist = true }
-                            Button(pageText("创建新文件夹"), systemImage: "folder.badge.plus") {
-                                isNamingFolder = true
-                            }
-                        } label: {
-                            Label(pageText("新建"), systemImage: "plus")
-                        }
-                    }
-                    .matchedTransitionSourceCompat(id: "newPlaylist", in: playlistCreationTransition)
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    LibraryFilterMenu(filter: $filter, allTitle: pageText("所有播放列表"), allImage: "music.note.list")
-                }
-                ToolbarItem(placement: .topBarTrailing) { Color.clear.frame(width: 8, height: 1) }
-                ToolbarItem(placement: .topBarTrailing) {
-                    let folderActions = folderID.flatMap(library.folder).map(folderSections) ?? []
-                    LibrarySortMenu(layout: $layout, sort: $sort, options: PlaylistSort.options,
-                                    leading: Array(folderActions.dropLast()), trailing: Array(folderActions.suffix(1)))
-                }
-            }
+        return main
+            .toolbar { pageToolbar }
             .createFolderAlert(isPresented: $isNamingFolder, colorScheme: chrome?.colorScheme) { name in
                 withAnimation(reducesMotion ? nil : .default) { _ = library.createFolder(named: name, in: folderID) }
             }
@@ -476,6 +427,65 @@ public struct PlaylistsListView: View {
                 guard let folder = renamingFolder else { return }
                 withAnimation(reducesMotion ? nil : .default) { library.renameFolder(folder.id, to: name) }
             }
+    }
+
+    @ViewBuilder private var onlineStatusBar: some View {
+                if !isDownloadedScope, let status = library.onlineStatus {
+                    HStack(spacing: 10) {
+                        Text(status).font(.caption).foregroundStyle(.secondary)
+                        Spacer(minLength: 0)
+                        if !library.isRefreshingOnline, library.retryOnline != nil {
+                            Button(pageText("重试")) { Task { await library.retryOnline?() } }.font(.caption)
+                        }
+                    }.padding(.horizontal, DesignTokens.Spacing.pageMargin).padding(.vertical, 8)
+                        .background(Color(.systemBackground))
+                }
+            
+    }
+
+    @ViewBuilder private func emptyOverlay(entries: [PlaylistEntry], resolved: Bool) -> some View {
+                if resolved {
+                    if entries.isEmpty, folderID != nil, query.isEmpty, filter == .all {
+                        VStack(spacing: 11) {
+                            Image(systemName: "music.note.list")
+                                .font(.system(size: 50))
+                            Text(pageText("添加到此文件夹的播放列表将在这里显示。"))
+                                .font(.body)
+                        }
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, DesignTokens.Spacing.pageMargin)
+                    } else if entries.isEmpty {
+                        LibraryListEmptyState(noun: pageText("播放列表"), symbol: "music.note.list", query: $query, filter: $filter)
+                    }
+                }
+            
+    }
+
+    @ToolbarContentBuilder private var pageToolbar: some ToolbarContent {
+                if !isDownloadedScope {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Menu {
+                            Button(pageText("新建播放列表"), systemImage: "text.badge.plus") { isCreatingPlaylist = true }
+                            Button(pageText("创建新文件夹"), systemImage: "folder.badge.plus") {
+                                isNamingFolder = true
+                            }
+                        } label: {
+                            Label(pageText("新建"), systemImage: "plus")
+                                .matchedTransitionSourceCompat(id: "newPlaylist", in: playlistCreationTransition)
+                        }
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    LibraryFilterMenu(filter: $filter, allTitle: pageText("所有播放列表"), allImage: "music.note.list")
+                }
+                ToolbarItem(placement: .topBarTrailing) { Color.clear.frame(width: 8, height: 1) }
+                ToolbarItem(placement: .topBarTrailing) {
+                    let folderActions = folderID.flatMap(library.folder).map(folderSections) ?? []
+                    LibrarySortMenu(layout: $layout, sort: $sort, options: PlaylistSort.options,
+                                    leading: Array(folderActions.dropLast()), trailing: Array(folderActions.suffix(1)))
+                }
+            
     }
 
     private func presentMoveToast() {

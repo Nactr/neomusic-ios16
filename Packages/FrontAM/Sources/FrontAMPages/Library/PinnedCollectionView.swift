@@ -44,10 +44,8 @@ public struct PinnedCollectionView: UIViewRepresentable {
         let animationsWereEnabled = UIView.areAnimationsEnabled
         UIView.setAnimationsEnabled(animated)
         defer { UIView.setAnimationsEnabled(animationsWereEnabled) }
-        context.animate {
-            context.coordinator.update(with: self, environment: context.environment,
-                                       animated: animated)
-        }
+        context.coordinator.update(with: self, environment: context.environment,
+                                   animated: animated)
     }
 
     public func sizeThatFits(_ proposal: ProposedViewSize, uiView: UICollectionView, context: Context) -> CGSize? {

@@ -80,7 +80,7 @@ public extension FrontAMDownloadSource {
 }
 
 extension EnvironmentValues {
-    private struct FrontAMEntry_libraryDownloadsKey: EnvironmentKey { static let defaultValue: (any FrontAMDownloadSource)? = nil }
+    private struct FrontAMEntry_libraryDownloadsKey: EnvironmentKey { static var defaultValue: (any FrontAMDownloadSource)? { nil } }
     public var libraryDownloads: (any FrontAMDownloadSource)? {
         get { self[FrontAMEntry_libraryDownloadsKey.self] }
         set { self[FrontAMEntry_libraryDownloadsKey.self] = newValue }

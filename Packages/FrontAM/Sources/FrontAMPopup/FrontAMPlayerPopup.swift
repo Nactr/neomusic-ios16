@@ -88,10 +88,9 @@ public struct FrontAMPlayerPopup<MissingArtwork: View, ExpandedContent: View>: V
                     )
                 }
             }
-            .transaction { transaction in
-                if reducesMotion { transaction.disablesAnimations = true }
-            } body: { content in
-                content.popup(isBarPresented: .constant(true), isPopupOpen: displayedTrack == nil ? .constant(false) : $isPresented, onOpen: {
+            // iOS 16: .transaction(_:body:) is iOS 17; plain .transaction
+            // below covers the popup subtree.
+            .popup(isBarPresented: .constant(true), isPopupOpen: displayedTrack == nil ? .constant(false) : $isPresented, onOpen: {
                     volumeHUDRefreshID &+= 1
                 }, onClose: onClose) {
                     PlayerPopupContent(track: displayedTrack, barImage: barImage,
@@ -109,6 +108,8 @@ public struct FrontAMPlayerPopup<MissingArtwork: View, ExpandedContent: View>: V
                         .environment(\.immersiveCollectionDetailEnabled, immersiveCollectionDetailEnabled)
                         .environment(\.nowPlayingPageRequest, pageRequest)
                 }
+            .transaction { transaction in
+                if reducesMotion { transaction.disablesAnimations = true }
             }
             .popupBarStyle(isPadRegular ? .floating : .floatingCompact)
             .popupContentViewCustomizer { view in

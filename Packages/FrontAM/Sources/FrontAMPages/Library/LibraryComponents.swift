@@ -51,8 +51,8 @@ public struct PlayShuffleButtons: View {
                 .foregroundStyle(.primary)
                 .padding(.vertical, textSize.isAccessibilitySize ? 10 : 0)
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .background(Color(.tertiarySystemFill), in: .capsule)
-                .contentShape(.capsule)
+                .background(Color(.tertiarySystemFill), in: Capsule())
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
     }

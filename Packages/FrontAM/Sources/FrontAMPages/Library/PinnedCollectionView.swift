@@ -569,9 +569,9 @@ private struct PinnedCellContent: View {
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(width: 28, height: 28)
-                        .background(Color(.systemGray), in: .circle)
+                        .background(Color(.systemGray), in: Circle())
                         .frame(width: 44, height: 44)
-                        .contentShape(.circle)
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(pageText("取消置顶"))

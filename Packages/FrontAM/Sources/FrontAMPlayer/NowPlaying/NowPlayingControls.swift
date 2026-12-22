@@ -667,7 +667,7 @@ struct NowPlayingTransportControls: View {
                 .frame(width: 40.67, height: 27.39)
                 .offset(y: -0.5)
                     .frame(width: 64, height: 64)
-                    .contentShape(.circle)
+                    .contentShape(Circle())
             }
             .buttonStyle(
                 NowPlayingTransportButtonStyle(
@@ -687,7 +687,7 @@ struct NowPlayingTransportControls: View {
                 .nowPlayingPrimary()
                 .frame(width: 32, height: 40)
                 .frame(width: 64, height: 64)
-                .contentShape(.circle)
+                .contentShape(Circle())
             }
             .buttonStyle(
                 NowPlayingTransportButtonStyle(
@@ -715,7 +715,7 @@ struct NowPlayingTransportControls: View {
                 .frame(width: 40.67, height: 27.39)
                 .offset(y: -0.5)
                     .frame(width: 64, height: 64)
-                    .contentShape(.circle)
+                    .contentShape(Circle())
             }
             .buttonStyle(
                 NowPlayingTransportButtonStyle(
@@ -765,7 +765,7 @@ struct NowPlayingPadTransportControls: View {
                 .frame(width: 36 * s, height: 24.2 * s)
                 .offset(y: -0.5 * s)
                 .frame(width: 52 * s, height: 52 * s)
-                .contentShape(.circle)
+                .contentShape(Circle())
             }
             .buttonStyle(
                 NowPlayingTransportButtonStyle(
@@ -787,7 +787,7 @@ struct NowPlayingPadTransportControls: View {
                 .nowPlayingPrimary()
                 .frame(width: 28 * s, height: 35 * s)
                 .frame(width: 56 * s, height: 56 * s)
-                .contentShape(.circle)
+                .contentShape(Circle())
             }
             .buttonStyle(
                 NowPlayingTransportButtonStyle(
@@ -813,7 +813,7 @@ struct NowPlayingPadTransportControls: View {
                 .frame(width: 36 * s, height: 24.2 * s)
                 .offset(y: -0.5 * s)
                 .frame(width: 52 * s, height: 52 * s)
-                .contentShape(.circle)
+                .contentShape(Circle())
             }
             .buttonStyle(
                 NowPlayingTransportButtonStyle(
@@ -860,7 +860,7 @@ struct NowPlayingPadTransportControls: View {
             }
             .contentTransitionCompat(.symbolEffect(.replace.downUp.wholeSymbol))
             .frame(width: 44 * s, height: 40 * s)
-            .contentShape(.rect)
+            .contentShape(Rectangle())
             .animation(accessibilityReduceMotion ? nil : .easeOut(duration: 0.15), value: isSelected)
         }
         .buttonStyle(

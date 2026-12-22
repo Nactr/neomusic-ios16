@@ -1111,7 +1111,7 @@ struct NowPlayingQueueList: UIViewRepresentable {
                     } label: {
                         NowPlayingVibrantLabel(text: "清除", fontSize: 17)
                             .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
-                            .contentShape(.rect)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }

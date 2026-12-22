@@ -56,7 +56,7 @@ public struct TrackMoreButton: View {
                 .font(font)
                 .foregroundStyle(color)
                 .frame(width: 44, height: 44)
-                .contentShape(.rect)
+                .contentShape(Rectangle())
         }
         .accessibilityLabel(accessibilityLabel)
         .menuOrder(.fixed)
@@ -99,7 +99,7 @@ public struct SharedSongRow<Leading: View>: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .contentShape(.rect)
+                .contentShape(Rectangle())
             }
             SongDownloadStatus(
                 song: song,

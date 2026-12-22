@@ -41,7 +41,7 @@ struct LyricPressInteraction<Content: View>: View {
             LyricPressLabel(
                 content: content
             )
-            .contentShape(.rect)
+            .contentShape(Rectangle())
         }
         .buttonStyle(
             LyricPressButtonStyle(

@@ -475,7 +475,7 @@ struct NowPlayingContent<ArtworkTransition: ViewModifier>: View {
                                         selectPage(.artwork)
                                     } label: {
                                         Color.clear.frame(width: 56, height: 56)
-                                            .contentShape(.rect)
+                                            .contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
                                     .accessibilityLabel(playerText("返回封面"))
@@ -749,7 +749,7 @@ struct NowPlayingContent<ArtworkTransition: ViewModifier>: View {
                         .animation(animatesPageChanges ? .spring(response: 0.42, dampingFraction: 0.82) : nil, value: player.isPlaying)
                         .modifier(artworkTransition)
                         .environment(\.playerArtworkTransitionTargetVisible, artworkLayout.usesPopupTransitionTarget)
-                        .contentShape(.rect)
+                        .contentShape(Rectangle())
                         .onTapGesture {
                             if page == .lyrics {
                                 handleLyricsInterfaceInteraction()
@@ -927,7 +927,7 @@ struct NowPlayingContent<ArtworkTransition: ViewModifier>: View {
                 .frame(width: 44, height: 4)
                 .padding(.top, 8)
                 .frame(width: 76, height: 24, alignment: .top)
-                .contentShape(.rect)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("收起播放器")
@@ -943,7 +943,7 @@ struct NowPlayingContent<ArtworkTransition: ViewModifier>: View {
                 .frame(width: layout.width(60), height: NowPlayingDismissalHandleLayout.capsuleHeight)
                 .padding(.top, NowPlayingDismissalHandleLayout.capsuleTop(in: layout))
                 .frame(width: 76, height: NowPlayingDismissalHandleLayout.touchHeight, alignment: .top)
-                .contentShape(.rect)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("收起播放器")
@@ -1340,7 +1340,7 @@ struct LyricsControlSurfaceHitShield: ViewModifier {
         content.background {
             if isActive {
                 Color.clear
-                    .contentShape(.rect)
+                    .contentShape(Rectangle())
                     .accessibilityHidden(true)
             }
         }

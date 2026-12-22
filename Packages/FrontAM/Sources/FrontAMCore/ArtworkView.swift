@@ -225,7 +225,7 @@ private struct ArtworkEdge: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .clipShape(.rect(cornerRadius: cornerRadius))
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .overlay {
                 if showsBorder {
                     RoundedRectangle(cornerRadius: cornerRadius)

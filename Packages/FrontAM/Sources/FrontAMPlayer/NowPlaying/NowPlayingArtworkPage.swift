@@ -181,7 +181,7 @@ struct NowPlayingArtworkPage: View {
                 NowPlayingSongActions(track: song, onImportLyrics: onImportLyrics)
                     .fixedSize()
                     .frame(width: 92.25, height: 44, alignment: .trailing)
-                    .contentShape(.rect)
+                    .contentShape(Rectangle())
                     .position(x: layout.x(329.875), y: informationY - extraInformationHeight / 2 - controlsOverflow)
             }
             .frame(width: proxy.size.width, height: proxy.size.height)

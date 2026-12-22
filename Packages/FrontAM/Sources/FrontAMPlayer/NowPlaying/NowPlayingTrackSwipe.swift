@@ -555,7 +555,7 @@ struct NowPlayingTrackSwipe<Title: View, Artist: View>: View {
             .clipped()
             .padding(.leading, -viewportInsets.leadingBleed)
             .padding(.trailing, -viewportInsets.trailingBleed)
-            .contentShape(.rect)
+            .contentShape(Rectangle())
             .modifier(TrackSwipeGestureModifier(
                 usesUIKitTouchSurface: usesUIKitTouchSurface,
                 pan: NowPlayingHorizontalPan(

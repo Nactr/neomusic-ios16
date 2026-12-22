@@ -232,7 +232,7 @@ public struct LibraryToastView: View {
             } else {
                 content
                     .frame(minHeight: 53)
-                    .background(.regularMaterial, in: .rect(cornerRadius: 18))
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .accessibilityElement(children: .combine)
             }
         }
@@ -259,8 +259,8 @@ public struct LibraryToastView: View {
             .foregroundStyle(.primary)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 14))
-            .contentShape(.rect(cornerRadius: 14))
+            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(toast.title)

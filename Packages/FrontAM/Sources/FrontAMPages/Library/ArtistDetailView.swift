@@ -147,11 +147,11 @@ public struct ArtistDetailView: View {
                                     .frame(width: 32, height: 32)
                                     .background(.white.opacity(0.2), in: Circle())
                                     .frame(width: 44, height: 44)
-                                    .contentShape(.rect)
+                                    .contentShape(Rectangle())
                             }
                             .accessibilityLabel(pageText("将\(latest.title)加入资料库"))
                         }
-                    }.padding(12).padding(.trailing, 8).background(.white.opacity(0.13), in: .rect(cornerRadius: 26)).overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(.white.opacity(0.17), lineWidth: 0.7)).padding(.horizontal, 20).padding(.top, 24)
+                    }.padding(12).padding(.trailing, 8).background(.white.opacity(0.13), in: RoundedRectangle(cornerRadius: 26, style: .continuous)).overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(.white.opacity(0.17), lineWidth: 0.7)).padding(.horizontal, 20).padding(.top, 24)
                 }
                 if !detail.songs.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
@@ -279,7 +279,7 @@ public struct ArtistDetailView: View {
                 Image(systemName: "chevron.right").font(.system(size: 16, weight: .semibold)).foregroundStyle(iconColor)
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .contentShape(.rect)
+            .contentShape(Rectangle())
         }
         .padding(.vertical, -8)
         .buttonStyle(.plain)

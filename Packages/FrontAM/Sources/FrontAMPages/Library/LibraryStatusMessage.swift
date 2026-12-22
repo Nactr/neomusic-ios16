@@ -23,7 +23,7 @@ public struct LibraryStatusMessage: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(.regularMaterial, in: .rect(cornerRadius: 12))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
         .sheet(isPresented: $showsDetails) {

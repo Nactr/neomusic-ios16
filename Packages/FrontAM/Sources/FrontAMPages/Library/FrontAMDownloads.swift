@@ -174,9 +174,9 @@ public struct CollectionDownloadButton: View {
                 else { Image(systemName: failed ? "arrow.clockwise" : "arrow.down").font(.system(size: compact ? 20 : 17, weight: .semibold)) }
             }
             .frame(width: compact ? 32 : 48, height: compact ? 32 : 48)
-            .background(compact ? Color.primary.opacity(0.2) : (palette?.controlFill ?? Color.primary.opacity(0.08)), in: .circle)
+            .background(compact ? Color.primary.opacity(0.2) : (palette?.controlFill ?? Color.primary.opacity(0.08)), in: Circle())
             .frame(width: compact ? 44 : 48, height: compact ? 44 : 48)
-            .contentShape(.rect)
+            .contentShape(Rectangle())
         Group {
             if completed && !active && !actions.canRemoveDownload(route) {
                 label.accessibilityElement(children: .ignore)
@@ -339,7 +339,7 @@ public struct SongDownloadStatus: View {
                 } label: {
                     SongDownloadIndicator(state: state, secondaryStyle: secondaryStyle)
                         .frame(width: textSize.isAccessibilitySize ? 44 : 40, height: 44, alignment: .trailing)
-                        .contentShape(.rect)
+                        .contentShape(Rectangle())
                 }
                 .padding(.leading, -12)
                 .accessibilityLabel(pageText("下载失败，轻点重试"))
@@ -347,7 +347,7 @@ public struct SongDownloadStatus: View {
                 Button { downloads?.stop([song]) } label: {
                     SongDownloadIndicator(state: state, secondaryStyle: secondaryStyle)
                         .frame(width: textSize.isAccessibilitySize ? 44 : 40, height: 44, alignment: .trailing)
-                        .contentShape(.rect)
+                        .contentShape(Rectangle())
                 }
                 .padding(.leading, -12)
                 .accessibilityLabel(state == .waiting ? pageText("等待 Wi-Fi，轻点停止下载") : pageText("停止下载"))

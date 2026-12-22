@@ -707,7 +707,7 @@ public struct ArtistAvatar: View {
             }
         }
         .aspectRatio(1, contentMode: .fit)
-        .clipShape(.circle)
+        .clipShape(Circle())
         .accessibilityHidden(true)
         .task(id: demand) {
             guard let demand, demand.snapshot.file == nil else { return }

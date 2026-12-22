@@ -192,7 +192,7 @@ struct NowPlayingLyricsPage: View {
             // Controls stay hidden while the next track loads, so the placeholder still has to reveal them.
             if isInterfaceHidden, lyrics == nil, errorMessage == nil {
                 Color.clear
-                    .contentShape(.rect)
+                    .contentShape(Rectangle())
                     .onTapGesture { onInterfaceInteraction?() }
                     .accessibilityHidden(true)
             }
@@ -273,7 +273,7 @@ struct NowPlayingLyricsPage: View {
                 )
             }
         }
-        .contentShape(.rect)
+        .contentShape(Rectangle())
         .onTapGesture {
             if isInterfaceHidden {
                 onInterfaceInteraction?()

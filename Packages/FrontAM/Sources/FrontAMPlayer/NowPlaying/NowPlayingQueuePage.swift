@@ -151,7 +151,7 @@ struct NowPlayingQueueModeControls: View {
             .frame(height: 38)
             .opacity(isEnabled ? 1 : 0.25)
             .frame(height: 44)
-            .contentShape(.rect(cornerRadius: 22))
+            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
         .padding(.vertical, -3)
         .buttonStyle(.plain)
@@ -243,7 +243,7 @@ struct NowPlayingPadQueueModeControls: View {
             .frame(width: 54, height: 32)
             .opacity(isEnabled ? 1 : 0.25)
             .frame(height: 44)
-            .contentShape(.capsule)
+            .contentShape(Capsule())
         }
         .padding(.vertical, -6)
         .buttonStyle(.plain)
@@ -333,7 +333,7 @@ struct NowPlayingQueueRow: View {
             }
             Spacer(minLength: 4)
         }
-        .contentShape(.rect)
+        .contentShape(Rectangle())
     }
 }
 

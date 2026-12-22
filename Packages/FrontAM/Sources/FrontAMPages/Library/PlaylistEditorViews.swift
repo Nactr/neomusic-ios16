@@ -273,7 +273,7 @@ public struct PlaylistFormCover: View {
             PlaylistCoverMenu(selection: selection, accessibilityLabel: accessibilityLabel)
         }
         .frame(width: 180, height: 180)
-        .clipShape(.rect(cornerRadius: DesignTokens.Radius.songRowCover))
+        .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.songRowCover, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: DesignTokens.Radius.songRowCover).strokeBorder(.black.opacity(0.04)) }
         .padding(.top, 20)
         .padding(.bottom, bottomSpacing)
@@ -476,8 +476,8 @@ public struct PlaylistCoverMenu: View {
                         .foregroundStyle(.white)
                 }
             }
-            .frame(width: 64, height: 64).background(.black, in: .circle)
-            .contentShape(.circle)
+            .frame(width: 64, height: 64).background(.black, in: Circle())
+            .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(selection.isLoading ? pageText("正在读取照片") : accessibilityLabel)

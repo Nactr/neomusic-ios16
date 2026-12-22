@@ -229,7 +229,7 @@ public struct CollectionCircleButtonStyle: ButtonStyle {
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(.primary)
                 .frame(width: 48, height: 48)
-                .background(palette?.controlFill ?? Color.primary.opacity(0.08), in: .circle)
+                .background(palette?.controlFill ?? Color.primary.opacity(0.08), in: Circle())
                 .opacity(configuration.isPressed ? 0.7 : 1)
         }
     }

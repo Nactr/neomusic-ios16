@@ -188,7 +188,7 @@ public struct MiniPlayerTrackMenuButton: View {
             .font(.system(size: iconSize, weight: .semibold))
             .foregroundStyle(.primary)
             .frame(width: buttonWidth, height: buttonHeight)
-            .contentShape(.rect)
+            .contentShape(Rectangle())
     }
 }
 

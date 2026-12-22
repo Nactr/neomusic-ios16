@@ -40,7 +40,7 @@ struct NowPlayingAudioQualityControl: View {
                 }
             }
             .frame(minWidth: 64, minHeight: 36)
-            .contentShape(.rect)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .allowsHitTesting(quality != nil)
@@ -334,7 +334,7 @@ private struct PlayerQualityDialogButton: UIViewRepresentable {
         let verticalInset: CGFloat = allowsWrapping ? 8 : 0
         configuration.contentInsets = NSDirectionalEdgeInsets(top: verticalInset, leading: 8,
                                                              bottom: verticalInset, trailing: 8)
-        configuration.cornerStyle = .capsule
+        configuration.cornerStyle = Capsule()
         configuration.titleLineBreakMode = allowsWrapping ? .byWordWrapping : .byClipping
         let ink: UIColor = context.environment.colorScheme == .dark ? .white : .black
         let inverseInk: UIColor = context.environment.colorScheme == .dark ? .black : .white

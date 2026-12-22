@@ -483,7 +483,7 @@ public struct PickerArtistCatalogView: View {
                                     .foregroundStyle(.tertiary)
                             }
                             .padding(.horizontal, 20)
-                            .contentShape(.rect)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }
@@ -869,7 +869,7 @@ public struct PickerAlbumTrackRow: View {
                     .frame(width: 40)
             }
             .frame(minHeight: 50)
-            .contentShape(.rect)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(alreadyAdded)
@@ -1046,7 +1046,7 @@ public struct MusicPickerSongRowLabel: View {
                 .frame(width: 40)
         }
         .frame(minHeight: 64)
-        .contentShape(.rect)
+        .contentShape(Rectangle())
     }
 
     public init(song: LibrarySongItem,

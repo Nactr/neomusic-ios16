@@ -413,7 +413,7 @@ public struct PlaylistDetailView: View {
                         featuredStyle.headerArtwork
                             .frame(width: 240, height: 240)
                             .clipped()
-                            .clipShape(.rect(cornerRadius: DesignTokens.Radius.detailCover))
+                            .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.detailCover, style: .continuous))
                     }
                 } else if hasFeaturedHeader {
                     HomeRibbonBackdrop(action: isHotChart ? .hotSongs : .dailySongs, isActive: scenePhase != .background)
@@ -432,9 +432,9 @@ public struct PlaylistDetailView: View {
                         if matchingPreview?.usesPlaceholderCover == true {
                             Rectangle().fill(.white.opacity(0.14))
                                 .overlay { Image(systemName: "music.note.list").font(.system(size: 48)).foregroundStyle(.white.opacity(0.8)) }
-                                .clipShape(.rect(cornerRadius: DesignTokens.Radius.detailCover))
+                                .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.detailCover, style: .continuous))
                         } else if let externalArtwork {
-                            externalArtwork.clipShape(.rect(cornerRadius: DesignTokens.Radius.detailCover))
+                            externalArtwork.clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.detailCover, style: .continuous))
                         } else {
                             detailArtwork(playlist)
                         }
@@ -515,8 +515,8 @@ public struct PlaylistDetailView: View {
                             .font(.headline)
                             .foregroundStyle(palette.playForeground)
                             .frame(width: 150, height: 48)
-                            .background(Color.primary, in: .capsule)
-                            .contentShape(.capsule)
+                            .background(Color.primary, in: Capsule())
+                            .contentShape(Capsule())
                         }
                         .buttonStyle(PlainButtonStyle().preparingFeedback { LibraryHaptics.prepareImpact() })
                         .disabled(tracks.isEmpty)
@@ -600,9 +600,9 @@ public struct PlaylistDetailView: View {
                     if matchingPreview?.usesPlaceholderCover == true {
                         Rectangle().fill(.white.opacity(0.14))
                             .overlay { Image(systemName: "music.note.list").font(.system(size: 48)).foregroundStyle(.white.opacity(0.8)) }
-                            .clipShape(.rect(cornerRadius: DesignTokens.Radius.detailCover))
+                            .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.detailCover, style: .continuous))
                     } else if let externalArtwork {
-                        externalArtwork.clipShape(.rect(cornerRadius: DesignTokens.Radius.detailCover))
+                        externalArtwork.clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.detailCover, style: .continuous))
                     } else {
                         detailArtwork(playlist)
                     }
@@ -683,8 +683,8 @@ public struct PlaylistDetailView: View {
                                 .padding(.horizontal, textSize.isAccessibilitySize ? 20 : 0)
                                 .frame(width: textSize.isAccessibilitySize ? nil : 160)
                                 .frame(minHeight: 48)
-                                .background(Color.primary, in: .capsule)
-                                .contentShape(.capsule)
+                                .background(Color.primary, in: Capsule())
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(PlainButtonStyle().preparingFeedback { LibraryHaptics.prepareImpact() })
                         .disabled(tracks.isEmpty)

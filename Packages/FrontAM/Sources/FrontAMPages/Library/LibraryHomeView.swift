@@ -460,7 +460,7 @@ private struct RecentSongCard: View {
         let lines = song.map { [$0.title, $0.artist, $0.album] } ?? [item.title] + (item.subtitle.map { [$0] } ?? [])
         AlbumCard(item: item)
             .padding(8)
-            .contentShape(.rect)
+            .contentShape(Rectangle())
             .nativeContextMenu(
                 identity: item.id,
                 menu: {

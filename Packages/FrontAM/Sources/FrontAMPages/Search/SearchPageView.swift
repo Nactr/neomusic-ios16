@@ -41,7 +41,7 @@ public struct SearchPageView: View {
                                     .font(.body)
                                     .foregroundStyle(.secondary)
                                     .frame(width: 44, height: 44, alignment: .trailing)
-                                    .contentShape(.rect)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .padding(.vertical, -10)
@@ -82,13 +82,13 @@ public struct SearchPageView: View {
                                 Button { model.submit(value) } label: {
                                     Label(value, systemImage: "clock")
                                         .frame(maxWidth: .infinity, minHeight: dynamicTypeSize.isAccessibilitySize ? 44 : 32, alignment: .leading)
-                                        .contentShape(.rect)
+                                        .contentShape(Rectangle())
                                 }.buttonStyle(.plain)
                                 Button { model.onRemoveHistory?(value) } label: {
                                     Image(systemName: "xmark")
                                         .foregroundStyle(.secondary)
                                         .frame(width: 44, height: 44)
-                                        .contentShape(.rect)
+                                        .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
                                 .padding(.vertical, -8)
@@ -104,7 +104,7 @@ public struct SearchPageView: View {
                             Button { model.onRemoveHistory?(nil) } label: {
                                 Text(pageText("清除"))
                                     .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
-                                    .contentShape(.rect)
+                                    .contentShape(Rectangle())
                             }
                             .padding(.vertical, -10)
                         }
@@ -125,7 +125,7 @@ public struct SearchPageView: View {
                         .foregroundStyle(.primary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.vertical, 7)
-                        .contentShape(.rect)
+                        .contentShape(Rectangle())
                 }.buttonStyle(.plain)
                     .listRowInsets(EdgeInsets(top: 6, leading: horizontalMargin, bottom: 6, trailing: horizontalMargin))
             }
@@ -152,7 +152,7 @@ public struct SearchPageView: View {
                             Text(kind.title).font(.subheadline.weight(.medium))
                                 .padding(.horizontal, 14).padding(.vertical, 9)
                                 .foregroundStyle(model.kind == kind ? Color.white : Color.primary)
-                                .background(model.kind == kind ? Color.accentColor : .clear, in: .capsule)
+                                .background(model.kind == kind ? Color.accentColor : .clear, in: Capsule())
                         }.buttonStyle(.plain).accessibilityAddTraits(model.kind == kind ? [.isSelected] : [])
                     }
                 }.padding(.horizontal, horizontalMargin).padding(.vertical, 8)
@@ -236,7 +236,7 @@ private struct SearchResultList: View {
                                     Text(pageText("查看全部"))
                                         .font(.subheadline)
                                         .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
-                                        .contentShape(.rect)
+                                        .contentShape(Rectangle())
                                 }
                                 .padding(.vertical, -10)
                                 .accessibilityLabel(pageText("查看全部\(group.kind.title)"))
@@ -414,7 +414,7 @@ public struct SearchResultRow: View {
                             Text(item.title).font(.body).foregroundStyle(.primary).lineLimit(textSize.isAccessibilitySize ? nil : 2)
                             Text(item.subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(textSize.isAccessibilitySize ? nil : 1)
                         }.frame(maxWidth: .infinity, alignment: .leading)
-                    }.contentShape(.rect)
+                    }.contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityIdentifier("search.result.\(item.id)")
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                     .accessibilityHidden(true)
@@ -530,7 +530,7 @@ private struct SearchInlineError: View {
             Button(action: retry) {
                 Text(pageText("重试"))
                     .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
-                    .contentShape(.rect)
+                    .contentShape(Rectangle())
             }
             .padding(.vertical, -8)
         }

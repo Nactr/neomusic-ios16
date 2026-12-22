@@ -113,7 +113,7 @@ struct NowPlayingSongHeader: View {
             Button(action: onArtworkTap) {
                 artwork
                     .frame(width: artworkSize, height: artworkSize)
-                    .contentShape(.rect)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(playerText("显示播放控件"))

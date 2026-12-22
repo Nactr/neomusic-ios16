@@ -183,7 +183,7 @@ public struct HomeQuickActionCard: View {
 
 private struct PlaybackCardButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.contentShape(.rect(cornerRadius: DesignTokens.Radius.heroCard))
+        configuration.label.contentShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard, style: .continuous))
     }
 }
 
@@ -222,7 +222,7 @@ public struct HomeQuickActionCardLabel: View {
                                        sourceID: sourceID, cornerRadius: DesignTokens.Radius.heroCard)
                         .allowsHitTesting(false)
                 }
-                .contentShape(.rect(cornerRadius: DesignTokens.Radius.heroCard))
+                .contentShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard, style: .continuous))
                 .shadow(color: .black.opacity(0.18), radius: 16, x: 0, y: 12)
                 .onScrollVisibilityChangeCompat(threshold: 0.01) { coverVisible = $0 }
         } else if item.action.hasAnimatedCover {
@@ -278,7 +278,7 @@ public struct HomeQuickActionCardLabel: View {
                         .accessibilityHidden(true)
                 }
             }
-            .clipShape(.rect(cornerRadius: DesignTokens.Radius.heroCard))
+            .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard, style: .continuous))
             .background {
                 if !item.action.usesWholeCardZoom {
                     RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard)
@@ -286,7 +286,7 @@ public struct HomeQuickActionCardLabel: View {
                         .shadow(color: .black.opacity(0.18), radius: 16, x: 0, y: 12)
                 }
             }
-            .contentShape(.rect(cornerRadius: DesignTokens.Radius.heroCard))
+            .contentShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard, style: .continuous))
     }
 
     public init(item: HomeQuickActionItem,
@@ -556,7 +556,7 @@ private struct HomeSongRecommendationRow: View {
                     Text(item.subtitle).font(.footnote).foregroundStyle(.secondary).lineLimit(textSize.isAccessibilitySize ? nil : 1)
                 }
                 Spacer(minLength: 0)
-            }.frame(minHeight: 64).fixedSize(horizontal: false, vertical: true).contentShape(.rect)
+            }.frame(minHeight: 64).fixedSize(horizontal: false, vertical: true).contentShape(Rectangle())
         }.buttonStyle(.plain)
             .accessibilityIdentifier("home.item.\(item.id)")
     }
@@ -591,7 +591,7 @@ private struct HomeContentCard: View {
                 cover
                     .frame(width: large ? HomeMetrics.heroWidth : coverSize,
                            height: large ? nil : coverSize)
-                    .clipShape(.rect(cornerRadius: large ? DesignTokens.Radius.heroCard : DesignTokens.Radius.card))
+                    .clipShape(RoundedRectangle(cornerRadius: large ? DesignTokens.Radius.heroCard : DesignTokens.Radius.card, style: .continuous))
                     .overlay { if !large && item.style == .favorites { RoundedRectangle(cornerRadius: DesignTokens.Radius.card).strokeBorder(.black.opacity(0.10), lineWidth: 1 / displayScale) } }
                     .background {
                         if large {
@@ -609,7 +609,7 @@ private struct HomeContentCard: View {
                     }
                 }
             }.frame(width: large ? HomeMetrics.heroWidth : coverSize, alignment: .leading)
-                .contentShape(.rect)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(item.title)，\(item.subtitle)")

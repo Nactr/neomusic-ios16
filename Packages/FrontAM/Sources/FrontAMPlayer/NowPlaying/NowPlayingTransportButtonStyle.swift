@@ -60,7 +60,7 @@ private struct NowPlayingTransportButtonStyleBody<Label: View>: View {
             width: diameter,
             height: diameter
         )
-        .contentShape(.circle)
+        .contentShape(Circle())
         .onAppear {
             updatePressedState(isPressed, animated: false)
         }

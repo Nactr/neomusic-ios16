@@ -617,8 +617,8 @@ private struct CollectionActions: View {
                     .padding(.horizontal, textSize.isAccessibilitySize ? 20 : 0)
                     .frame(width: textSize.isAccessibilitySize ? nil : 160)
                     .frame(minHeight: 48)
-                    .background(Color.primary, in: .capsule)
-                    .contentShape(.capsule)
+                    .background(Color.primary, in: Capsule())
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(PlainButtonStyle().preparingFeedback { LibraryHaptics.prepareImpact() })
                 .disabled(!canPlay)

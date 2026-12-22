@@ -93,7 +93,7 @@ struct NowPlayingPageSelector: View {
                 }
             }
             .frame(width: 44, height: 44)
-            .contentShape(.circle)
+            .contentShape(Circle())
             .animation(accessibilityReduceMotion ? nil : .easeOut(duration: 0.1), value: isSelected)
         }
         .buttonStyle(.plain)
@@ -199,7 +199,7 @@ struct NowPlayingPadBottomBar: View {
             }
             .offset(y: isSelected && destination == .lyrics ? 1 * s : 0)
             .frame(width: 44 * s, height: 44 * s)
-            .contentShape(.circle)
+            .contentShape(Circle())
             .animation(accessibilityReduceMotion ? nil : .easeOut(duration: 0.1), value: isSelected)
         }
         .buttonStyle(

@@ -404,7 +404,7 @@ public struct CollectionCardLink<Label: View>: View {
         if let route = item.route {
             label
                 .padding(8)
-                .contentShape(.rect)
+                .contentShape(Rectangle())
                 .nativeContextMenu(identity: item.id,
                                    menu: {
                                        var local = actions
@@ -824,7 +824,7 @@ public struct MenuPreviewCard: View {
         .padding(.vertical, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemBackground))
-        .clipShape(.rect(cornerRadius: 32))
+        .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
         .ignoresSafeArea()
     }
 

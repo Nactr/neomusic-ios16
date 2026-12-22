@@ -480,7 +480,7 @@ private struct PadMiniPlayerLeadingControls: View {
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(player.isShuffled ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.secondary))
                         .frame(width: 34, height: 40)
-                        .contentShape(.rect)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(!hasTrack)
@@ -535,7 +535,7 @@ private struct PadMiniPlayerLeadingControls: View {
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(player.repeatMode != .off ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.secondary))
                         .frame(width: 34, height: 40)
-                        .contentShape(.rect)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(!hasTrack)
@@ -570,7 +570,7 @@ private struct PadMiniPlayerTrailingControls: View {
                         .font(.system(size: 16, weight: .medium))
                         .foregroundStyle(.primary)
                         .frame(width: 36, height: 40)
-                        .contentShape(.rect)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(!hasTrack)
@@ -584,7 +584,7 @@ private struct PadMiniPlayerTrailingControls: View {
                         .font(.system(size: 16, weight: .medium))
                         .foregroundStyle(.primary)
                         .frame(width: 36, height: 40)
-                        .contentShape(.rect)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(!hasTrack)

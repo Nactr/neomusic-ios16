@@ -172,7 +172,10 @@ enum LibraryArtistCatalog {
         func processSong(_ song: LibrarySongItem) {
             guard seenSongs.insert(song.id).inserted else { return }
             let onDevice = !song.isOnline
-            guard onDevice || (owner != nil && song.onlineOwnerID == owner && song.onlineSongID.map(downloadedIDs.contains) != true) else { return }
+            let ownerMatches: Bool
+            if let owner { ownerMatches = song.onlineOwnerID == owner } else { ownerMatches = false }
+            let alreadyDownloaded = song.onlineSongID.map(downloadedIDs.contains) == true
+            guard onDevice || (ownerMatches && !alreadyDownloaded) else { return }
             if !song.artistReferences.isEmpty {
                 if song.artistReferences.count == 1 {
                     let ref = song.artistReferences[0]
@@ -194,7 +197,7 @@ enum LibraryArtistCatalog {
             } else if onDevice {
                 let artistCredits = resolveLocalField(song.artist)
                 let albumArtistCredits = song.albumArtist == song.artist ? [] : resolveLocalField(song.albumArtist)
-                if albumArtistCredits.isEmpty && artistCredits.count == 1 {
+                if albumArtistCredits.isEmpty, artistCredits.count == 1 {
                     let (id, name) = artistCredits[0]
                     if entries[id] == nil { entries[id] = .init(id: id, name: name) }
                     entries[id]?.isDownloaded = true

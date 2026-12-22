@@ -395,7 +395,7 @@ struct HomeRadarPlaylistHeroCard: View {
                 isActive: coverVisible && scenePhase != .background
             )
         }
-        .onScrollVisibilityChange(threshold: 0.01) { coverVisible = $0 }
+        .onScrollVisibilityChangeCompat(threshold: 0.01) { coverVisible = $0 }
         .accessibilityLabel(card.title)
         .accessibilityValue(credits)
         .accessibilityHint("打开歌单详情")

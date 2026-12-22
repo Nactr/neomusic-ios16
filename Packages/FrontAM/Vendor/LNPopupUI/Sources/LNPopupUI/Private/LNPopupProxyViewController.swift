@@ -258,7 +258,7 @@ internal class LNPopupProxyViewController<Content, PopupContent> : UIHostingCont
 					appearance.marqueeScrollEnabled = barMarqueeScrollEnabled
 				}
 				if let popupBarShineEnabled = self.currentPopupState.environment.popupBarShineEnabled?.consume(self) {
-					if popupBarShineEnabled {
+					if popupBarShineEnabled, #available(iOS 26.0, *) {
 						appearance.floatingBackgroundEffect = UIGlassEffect.shiny
 					} else {
 						appearance.configureWithDefaultFloatingBackground()

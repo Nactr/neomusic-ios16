@@ -89,7 +89,11 @@ public class LNPopupContentHostingController<PopupContent: View> : UIHostingCont
 	
 	@objc(_ln_transitionViewForPopupTransitionFromPresentationState:toPresentationState:view:) internal
 	func transitionViewForPopupTransition(from fromState: UIViewController.PopupPresentationState, to toState: UIViewController.PopupPresentationState, view outView: UnsafeMutablePointer<LNPopupTransitionView>) -> UIView? {
-		return layerBasedTransitionViewForPopupTransition(from: fromState, to: toState, view: outView)
+		if #available(iOS 26.0, *) {
+			return layerBasedTransitionViewForPopupTransition(from: fromState, to: toState, view: outView)
+		} else {
+			return viewBasedTransitionViewForPopupTransition(from: fromState, to: toState, view: outView)
+		}
 	}
 	
 	required dynamic

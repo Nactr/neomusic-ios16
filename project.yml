@@ -1,0 +1,138 @@
+name: NeoMusic
+options:
+  bundleIdPrefix: com.elsterlee
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "26.0"
+  developmentLanguage: zh-Hans
+configFiles:
+  Debug: Config/Debug.xcconfig
+  Release: Config/Release.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+packages:
+  FrontAM:
+    path: Packages/FrontAM
+  FFmpegAudio:
+    path: Packages/FFmpegAudio
+  AudioTags:
+    path: Packages/AudioTags
+  Nuke:
+    url: https://github.com/kean/Nuke
+    exactVersion: 13.2.0
+  LNSwiftUIUtils:
+    url: https://github.com/LeoNatan/LNSwiftUIUtils.git
+    exactVersion: 1.1.5
+  LNSystemMarqueeLabel:
+    url: https://github.com/LeoNatan/LNSystemMarqueeLabel
+    exactVersion: 0.1.2
+targets:
+  NeoMusic:
+    type: application
+    platform: iOS
+    sources:
+      - path: NeoMusic
+        excludes:
+          - "*.entitlements"
+    dependencies:
+      - package: FrontAM
+        product: FrontAMPlayer
+      - package: FrontAM
+        product: FrontAMCore
+      - package: FrontAM
+        product: FrontAMPopup
+      - package: FrontAM
+        product: FrontAMNavigation
+      - package: FFmpegAudio
+      - package: AudioTags
+        product: AudioTagBridge
+      - package: FrontAM
+        product: FrontAMPages
+      - package: Nuke
+        product: Nuke
+      - target: NeoMusicWidget
+        embed: true
+    info:
+      path: NeoMusic/Info.plist
+      properties:
+        CADisableMinimumFrameDurationOnPhone: true
+        UILaunchScreen:
+          UIImageName: LaunchBars
+          UIColorName: LaunchBackground
+          UIImageRespectsSafeAreaInsets: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations: {}
+        UIBackgroundModes: [audio]
+        NSBluetoothAlwaysUsageDescription: 读取当前耳机型号，以显示对应的音频设备图标。
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: NeoMusicIcon
+        PRODUCT_BUNDLE_IDENTIFIER: com.elsterlee.NeoMusic
+        CODE_SIGN_ENTITLEMENTS: NeoMusic/NeoMusic.entitlements
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: NeoMusic
+        INFOPLIST_KEY_NSCameraUsageDescription: 拍摄照片作为播放列表封面。
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: NO
+        MARKETING_VERSION: 0.3.1
+        CURRENT_PROJECT_VERSION: 1
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_OBJC_BRIDGING_HEADER: NeoMusic/NeoMusic-Bridging-Header.h
+  NeoMusicWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: NeoMusicWidget
+        excludes:
+          - "*.entitlements"
+      - path: NeoMusic/Core/Widget/NowPlayingWidgetSnapshot.swift
+    info:
+      path: NeoMusicWidget/Info.plist
+      properties:
+        CFBundleDisplayName: NeoMusic
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.elsterlee.NeoMusic.Widget
+        CODE_SIGN_ENTITLEMENTS: NeoMusicWidget/NeoMusicWidget.entitlements
+        GENERATE_INFOPLIST_FILE: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        MARKETING_VERSION: 0.3.1
+        CURRENT_PROJECT_VERSION: 1
+        TARGETED_DEVICE_FAMILY: "1,2"
+  NeoMusicTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: NeoMusicTests
+    dependencies:
+      - target: NeoMusic
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+
+schemes:
+  NeoMusic:
+    build:
+      targets:
+        NeoMusic: all
+    test:
+      language: zh-Hans
+      targets:
+        - NeoMusicTests
+    run:
+      config: Debug
+    archive:
+      config: Release

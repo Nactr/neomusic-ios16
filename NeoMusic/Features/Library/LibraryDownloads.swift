@@ -1,0 +1,190 @@
+import SwiftUI
+
+@MainActor
+final class LibraryDownloads: ObservableObject {
+    typealias SongState = FrontAMDownloadState
+    typealias CollectionState = FrontAMCollectionDownloadState
+    @Published private var songValues: [String: SongState] = [:]
+    @Published private var collectionValues: [LibraryRoute: CollectionState] = [:]
+    private var localIDs: Set<String> = []
+    private var remoteStates: [String: SongState] = [:]
+    @Published private var individualSongIDs: Set<String> = []
+    @Published private(set) var managedSongIDs: Set<String> = []
+    @Published private(set) var downloadedSongIDs: Set<String> = []
+    @Published private(set) var pendingRemoval: [LibrarySongItem] = []
+    @Published var storageRestoreError: String?
+    @Published var retryStorageRestore: (() async -> Void)?
+    @Published var downloadAction: ([LibrarySongItem]) -> Void = { _ in }
+    @Published var stopAction: ([LibrarySongItem]) -> Void = { _ in }
+    @Published var removeAction: ([LibrarySongItem]) -> Void = { _ in }
+    @Published var isDownloadable: (LibrarySongItem) -> Bool = { _ in false }
+    @Published var isRemovable: (LibrarySongItem) -> Bool = { _ in false }
+
+    var states: [String: SongState] {
+        return songValues
+    }
+
+    private subscript(song id: String) -> SongState? {
+        return songValues[id]
+    }
+
+    private subscript(collection route: LibraryRoute) -> CollectionState? {
+        return collectionValues[route]
+    }
+
+    func state(of songID: String) -> SongState? { self[song: songID] }
+    func isDownloadedSong(_ songID: String) -> Bool { downloadedSongIDs.contains(songID) }
+    func collectionState(of route: LibraryRoute) -> CollectionState? { self[collection: route] }
+
+    private func resolvedSongValue(_ id: String) -> SongState? {
+        remoteStates[id] ?? (!managedSongIDs.contains(id) && localIDs.contains(id) ? .downloaded : nil)
+    }
+
+    private func applySongChanges(_ candidateIDs: some Sequence<String>) {
+        var updates: [(String, SongState?)] = []
+        var downloadedChanged = false
+        for id in candidateIDs {
+            let value = resolvedSongValue(id)
+            guard songValues[id] != value else { continue }
+            updates.append((id, value))
+            if (songValues[id] == .downloaded) != (value == .downloaded) {
+                downloadedChanged = true
+            }
+        }
+        guard !updates.isEmpty else { return }
+        var nextValues = songValues
+        for (id, value) in updates {
+            nextValues[id] = value
+        }
+        songValues = nextValues
+        if downloadedChanged {
+            var nextDownloaded = downloadedSongIDs
+            for (id, value) in updates {
+                if value == .downloaded { nextDownloaded.insert(id) } else { nextDownloaded.remove(id) }
+            }
+            if nextDownloaded != downloadedSongIDs { downloadedSongIDs = nextDownloaded }
+        }
+    }
+
+    private func publishCollectionValue(_ value: CollectionState?, for route: LibraryRoute) {
+        guard collectionValues[route] != value else { return }
+        collectionValues[route] = value
+    }
+
+    func publish(states: [String: SongState], managedSongIDs: Set<String>, individualSongIDs: Set<String> = []) {
+        if self.individualSongIDs != individualSongIDs { self.individualSongIDs = individualSongIDs }
+        var changed = Set<String>()
+        for (id, oldVal) in remoteStates where states[id] != oldVal { changed.insert(id) }
+        for (id, newVal) in states where remoteStates[id] != newVal { changed.insert(id) }
+        if self.managedSongIDs != managedSongIDs {
+            changed.formUnion(self.managedSongIDs.symmetricDifference(managedSongIDs))
+            self.managedSongIDs = managedSongIDs
+        }
+        remoteStates = states
+        if !changed.isEmpty { applySongChanges(changed) }
+    }
+
+    func update(states: [String: SongState], collections: [LibraryRoute: CollectionState]) {
+        if !states.isEmpty {
+            var newManaged: Set<String>?
+            for (id, value) in states {
+                remoteStates[id] = value
+                if !managedSongIDs.contains(id) {
+                    if newManaged == nil { newManaged = managedSongIDs }
+                    newManaged?.insert(id)
+                }
+            }
+            if let newManaged { managedSongIDs = newManaged }
+            applySongChanges(states.keys)
+        }
+        for (route, value) in collections { publishCollectionValue(value, for: route) }
+    }
+
+    func publishCollections(_ values: [LibraryRoute: CollectionState]) {
+        for route in Set(collectionValues.keys).union(values.keys) {
+            publishCollectionValue(values[route], for: route)
+        }
+    }
+
+    func setLocalSongs(_ songs: [LibrarySongItem]) {
+        let updated = Set(songs.map(\.id)), changed = localIDs.symmetricDifference(updated)
+        localIDs = updated
+        if !changed.isEmpty { applySongChanges(changed) }
+    }
+    func isDownloaded(_ songs: [LibrarySongItem]) -> Bool {
+        !songs.isEmpty && songs.allSatisfy { state(of: $0.id) == .downloaded }
+    }
+    func isDownloading(_ songs: [LibrarySongItem]) -> Bool {
+        songs.contains { !individualSongIDs.contains($0.id) && state(of: $0.id)?.isActive == true }
+    }
+    func progress(of songs: [LibrarySongItem]) -> Double {
+        guard !songs.isEmpty else { return 0 }
+        return songs.reduce(0) { total, song in
+            switch state(of: song.id) {
+            case .downloaded, .finishing: return total + 1
+            case .downloading(let progress) where !individualSongIDs.contains(song.id):
+                return total + min(1, max(0, progress))
+            default: return total
+            }
+        } / Double(songs.count)
+    }
+    func canRemove(_ song: LibrarySongItem) -> Bool { managedSongIDs.contains(song.id) && isRemovable(song) }
+    func beginDownload() -> Bool {
+        guard LibraryNetworkAccess.allowOnlineAction() else { return false }
+        LibraryHaptics.impact()
+        return true
+    }
+
+    func download(_ songs: [LibrarySongItem]) {
+        let selection = songs.filter(isDownloadable)
+        guard !selection.isEmpty, beginDownload() else { return }
+        downloadAction(selection)
+    }
+
+    func stop(_ songs: [LibrarySongItem]) {
+        let selection = songs.filter { state(of: $0.id)?.isActive == true }
+        guard !selection.isEmpty else { return }
+        LibraryHaptics.impact()
+        stopAction(selection)
+    }
+    func remove(_ songs: [LibrarySongItem]) {
+        let removable = songs.filter(canRemove)
+        if !removable.isEmpty { removeAction(removable) }
+    }
+    func requestRemoval(_ songs: [LibrarySongItem]) { pendingRemoval = songs.filter(canRemove) }
+    func cancelRemoval() { pendingRemoval = [] }
+    func confirmRemoval() {
+        let songs = pendingRemoval
+        pendingRemoval = []
+        guard !songs.isEmpty else { return }
+        LibraryHaptics.lightImpact()
+        remove(songs)
+    }
+}
+
+extension View {
+    func downloadRemovalConfirmation(colorScheme: ColorScheme? = nil) -> some View {
+        modifier(DownloadRemovalConfirmation(colorScheme: colorScheme))
+    }
+}
+private struct DownloadRemovalConfirmation: ViewModifier {
+    let colorScheme: ColorScheme?
+    @Environment(\.libraryDownloads) private var downloads
+
+    func body(content: Content) -> some View {
+        content.nativeAlert(
+            message: "将移除所选歌曲的本机文件。使用同一文件的其他播放列表也需要联网播放，收藏和播放列表会保留。",
+            isPresented: Binding(
+                get: { downloads?.pendingRemoval.isEmpty == false },
+                set: { if !$0 { downloads?.cancelRemoval() } }
+            ),
+            colorScheme: colorScheme,
+            actions: [
+                NativeAlertAction("移除下载", style: .destructive) { downloads?.confirmRemoval() },
+                NativeAlertAction("取消", style: .cancel),
+            ]
+        )
+    }
+}
+
+extension LibraryDownloads: FrontAMDownloadSource {}

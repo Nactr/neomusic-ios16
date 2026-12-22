@@ -76,7 +76,7 @@ private struct NowPlayingTransportButtonStyleBody<Label: View>: View {
         guard animated, !reducesMotion else {
             var transaction = Transaction(animation: nil)
             transaction.disablesAnimations = true
-            withTransaction(transaction) {
+            withTransactionCompat(transaction) {
                 iconScale =
                     isPressed && !reducesMotion
                         ? NowPlayingTransportButtonAnimation.pressedIconScale

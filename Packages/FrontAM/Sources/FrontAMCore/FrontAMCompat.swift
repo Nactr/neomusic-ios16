@@ -515,7 +515,7 @@ public final class FrontAMUncheckedBox<T>: @unchecked Sendable {
     public init(_ value: T) { self.value = value }
 }
 
-/// iOS 16 approximation of `withTransaction(_:_:)`: honors
+/// iOS 16 approximation of SwiftUI's `withTransaction(_:_:)`: honors
 /// `disablesAnimations`, otherwise runs the body as-is.
 ///
 /// `body` is non-escaping, matching the system signature, so callers in
@@ -523,7 +523,7 @@ public final class FrontAMUncheckedBox<T>: @unchecked Sendable {
 /// takes an escaping closure, so the body is boxed via
 /// `withoutActuallyEscaping`; it still runs synchronously before this
 /// function returns and never actually escapes.
-public func withTransaction<Result>(_ transaction: Transaction,
+public func withTransactionCompat<Result>(_ transaction: Transaction,
                                     _ body: () throws -> Result) rethrows -> Result {
     if transaction.disablesAnimations {
         let outcomeBox = FrontAMUncheckedBox<Swift.Result<Result, Error>?>(nil)

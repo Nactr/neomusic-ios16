@@ -28,7 +28,7 @@ public struct NowPlayingMarqueeText: View {
                 guard containerWidth != width else { return }
                 var transaction = Transaction(animation: nil)
                 transaction.disablesAnimations = true
-                withTransaction(transaction) { containerWidth = width }
+                withTransactionCompat(transaction) { containerWidth = width }
             }
             .background(alignment: .leading) {
                 Text(text)
@@ -39,7 +39,7 @@ public struct NowPlayingMarqueeText: View {
                         guard textWidth != width else { return }
                         var transaction = Transaction(animation: nil)
                         transaction.disablesAnimations = true
-                        withTransaction(transaction) { textWidth = width }
+                        withTransactionCompat(transaction) { textWidth = width }
                     }
             }
             .overlay(alignment: .leading) {

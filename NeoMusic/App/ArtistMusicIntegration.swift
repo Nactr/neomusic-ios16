@@ -160,7 +160,7 @@ import SwiftUI
     private func publish(_ change: NeteaseArtistStore.Change) {
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
-        withTransaction(transaction) {
+        withTransactionCompat(transaction) {
             if sessionRevision != store?.sessionRevision || displayedOwner != owner {
                 sessionRevision = store?.sessionRevision
                 displayedOwner = owner

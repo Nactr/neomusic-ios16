@@ -144,7 +144,7 @@ private struct LyricPressButtonStyleBody<Label: View>: View {
         guard animated, !reducesMotion else {
             var transaction = Transaction(animation: nil)
             transaction.disablesAnimations = true
-            withTransaction(transaction) {
+            withTransactionCompat(transaction) {
                 scale =
                     isPressed
                         ? LyricPressAnimation.pressedScale
@@ -160,7 +160,7 @@ private struct LyricPressButtonStyleBody<Label: View>: View {
         if isPressed {
             var transaction = Transaction(animation: nil)
             transaction.disablesAnimations = true
-            withTransaction(transaction) {
+            withTransactionCompat(transaction) {
                 backgroundProgress = 1
             }
             withAnimation(
@@ -194,7 +194,7 @@ private struct LyricPressButtonStyleBody<Label: View>: View {
         if isSelected {
             var transaction = Transaction(animation: nil)
             transaction.disablesAnimations = true
-            withTransaction(transaction) {
+            withTransactionCompat(transaction) {
                 backgroundProgress = 1
             }
         } else {

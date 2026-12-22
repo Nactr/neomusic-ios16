@@ -598,7 +598,7 @@ struct NowPlayingTrackSwipe<Title: View, Artist: View>: View {
                 guard viewportWidth == nil, measuredWidth != width else { return }
                 var transaction = Transaction(animation: nil)
                 transaction.disablesAnimations = true
-                withTransaction(transaction) { measuredWidth = width }
+                withTransactionCompat(transaction) { measuredWidth = width }
             }
             .onChangeCompat(of: "\(player.currentQueueIndex):\(song.id)", initial: true) { _, _ in
                 controller.syncTrack(song: song, queueIndex: player.currentQueueIndex)

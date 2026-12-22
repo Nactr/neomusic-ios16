@@ -137,7 +137,7 @@ extension PlaylistLibrary {
     func replaceOnlinePlaylists(items: [LibraryPlaylistItem], songs: [String: [LibrarySongItem]], ownerID: String?) {
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
-        withTransaction(transaction) {
+        withTransactionCompat(transaction) {
             restoreOnlineIdentity(ownerID: ownerID)
             let sameOwner = onlineOwnerID == ownerID
             let previousItems = sameOwner ? Dictionary(uniqueKeysWithValues: playlists.filter { $0.sourceOwnerID == ownerID && $0.isReadOnly }.map { ($0.id, $0) }) : [:]

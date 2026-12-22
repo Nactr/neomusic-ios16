@@ -899,7 +899,7 @@ struct NowPlayingContent<ArtworkTransition: ViewModifier>: View {
         if pageChange != nil {
             var transaction = Transaction(animation: nil)
             transaction.disablesAnimations = true
-            withTransaction(transaction) { pageChange = nil }
+            withTransactionCompat(transaction) { pageChange = nil }
         }
         finishPageMeasurement()
     }

@@ -293,7 +293,7 @@ final class SongLibrary: ObservableObject {
                     forceCatalogRefresh: Bool = false) {
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
-        withTransaction(transaction) {
+        withTransactionCompat(transaction) {
             var retainedChanged = forceCatalogRefresh
             if let localMetadata {
                 let updated = songs.map { localMetadata[$0.id] ?? $0 }
@@ -370,7 +370,7 @@ final class SongLibrary: ObservableObject {
     func replace(_ songs: [LibrarySongItem]) {
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
-        withTransaction(transaction) {
+        withTransactionCompat(transaction) {
             let dates = defaults.dictionary(forKey: AppDefaultsKey.favoriteSongDates) as? [String: Double] ?? [:]
             let updated = songs.map { song in
                 var song = song
@@ -385,7 +385,7 @@ final class SongLibrary: ObservableObject {
     func replaceOnline(_ songs: [LibrarySongItem]) -> Bool {
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
-        return withTransaction(transaction) {
+        return withTransactionCompat(transaction) {
             var seen: Set<String> = []
             let updated = songs.filter { $0.isOnline && seen.insert($0.id).inserted }
             guard onlineSongs != updated else { return false }

@@ -152,7 +152,7 @@ final class LocalLibraryRuntime: ObservableObject {
         let songs = catalog()
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
-        withTransaction(transaction) {
+        withTransactionCompat(transaction) {
             playlistLibrary.restoreOnlineIdentity(ownerID: ownerID)
             player.restoreOnlineIdentity(ownerID: ownerID)
             playlistLibrary.reconcileOnlineSongs(songs)

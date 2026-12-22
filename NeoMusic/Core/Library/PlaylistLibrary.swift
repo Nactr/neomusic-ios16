@@ -218,7 +218,7 @@ final class PlaylistLibrary: ObservableObject {
                               restoredState: Result<Snapshot?, Error>? = nil) -> Bool {
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
-        return withTransaction(transaction) {
+        return withTransactionCompat(transaction) {
             guard persistenceURL == nil else { return true }
             if persistenceLocation == nil {
                 preferencesByOwner.removeAll()
@@ -307,7 +307,7 @@ final class PlaylistLibrary: ObservableObject {
                         failedDirectories: [String] = [], checkingLocalIDs: Set<String>? = nil) {
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
-        withTransaction(transaction) {
+        withTransactionCompat(transaction) {
             var referencesChanged = false
             for id in contents.keys {
                 let previous = contents[id, default: []]

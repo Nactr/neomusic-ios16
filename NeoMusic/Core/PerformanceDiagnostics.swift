@@ -36,7 +36,9 @@ enum PerformanceDiagnostics {
     }
 
     static func queueScroll(_ message: () -> String) {
-        guard AppLogger.queueScroll.isEnabled(type: .debug) else { return }
+        if #available(iOS 17.0, *) {
+            guard AppLogger.queueScroll.isEnabled(type: .debug) else { return }
+        }
         let text = message()
         AppLogger.queueScroll.debug("\(text, privacy: .public)")
     }

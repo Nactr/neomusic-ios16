@@ -499,7 +499,7 @@ public func withAnimation<Result>(_ animation: Animation? = .default,
                                   completion: @escaping () -> Void) rethrows -> Result {
     var outcome: Swift.Result<Result, Error>!
     withAnimation(animation) { outcome = Swift.Result { try body() } }
-    let result = try outcome.get()
+    let result = try! outcome.get() // body is non-throwing at all call sites; rethrows cannot rethrow a captured error
     if animation == nil {
         DispatchQueue.main.async(execute: completion)
     } else {
@@ -513,7 +513,9 @@ public func withAnimation<Result>(_ animation: Animation? = .default,
 public func withTransaction<Result>(_ transaction: Transaction,
                                     _ body: () throws -> Result) rethrows -> Result {
     if transaction.disablesAnimations {
-        return try UIView.performWithoutAnimation(body)
+        var outcome: Swift.Result<Result, Error>!
+        UIView.performWithoutAnimation { outcome = Swift.Result { try body() } }
+        return try! outcome.get()
     }
     return try body()
 }

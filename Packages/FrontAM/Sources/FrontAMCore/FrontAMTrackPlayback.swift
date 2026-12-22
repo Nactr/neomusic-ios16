@@ -16,7 +16,7 @@ public protocol FrontAMSpectrumSource: AnyObject {
 }
 
 extension EnvironmentValues {
-    private struct FrontAMEntry_songRowPlaybackKey: EnvironmentKey { static let defaultValue: (any FrontAMTrackPlayback)? = nil }
+    private struct FrontAMEntry_songRowPlaybackKey: EnvironmentKey { static var defaultValue: (any FrontAMTrackPlayback)? { nil } }
     public var songRowPlayback: (any FrontAMTrackPlayback)? {
         get { self[FrontAMEntry_songRowPlaybackKey.self] }
         set { self[FrontAMEntry_songRowPlaybackKey.self] = newValue }

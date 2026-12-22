@@ -378,9 +378,8 @@ public struct PinnedCollectionView: UIViewRepresentable {
                   let route = item.route, let latest, !latest.isEditing else { return nil }
             let environment = environment
             let tapAction = latest.tapActions[id] ?? .open
-            let traits = collectionView.traitCollection.modifyingTraits {
-                $0.preferredContentSizeCategory = UIContentSizeCategory(environment.dynamicTypeSize)
-            }
+            let traits = UITraitCollection(traitsFrom: [collectionView.traitCollection,
+                UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(environment.dynamicTypeSize))])
             let configuration = UIContextMenuConfiguration(identifier: id as NSString) {
                 let size = MenuPreviewCard.size(for: item.previewLines, compatibleWith: traits)
                 let content = MenuPreviewCard(artwork: item.artwork, lines: item.previewLines,

@@ -241,9 +241,8 @@ private final class NativeContextMenuView: UIView, UIContextMenuInteractionDeleg
             let content = self.preview()
                 .libraryHostedAppearance(sourceEnvironment)
                 .menuPreviewAppearance(sourceEnvironment.colorScheme)
-            let traits = self.traitCollection.modifyingTraits {
-                $0.preferredContentSizeCategory = UIContentSizeCategory(sourceEnvironment.dynamicTypeSize)
-            }
+            let traits = UITraitCollection(traitsFrom: [self.traitCollection,
+                UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(sourceEnvironment.dynamicTypeSize))])
             let preview = UIHostingController(rootView: AnyView(content))
             if #available(iOS 17.0, *) { preview.traitOverrides.preferredContentSizeCategory = traits.preferredContentSizeCategory }
             if #available(iOS 16.4, *) { preview.safeAreaRegions = [] }

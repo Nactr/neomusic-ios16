@@ -47,7 +47,7 @@ public struct LibraryRouteDestination {
     }
 }
 extension EnvironmentValues {
-    private struct FrontAMEntry_libraryRouteDestinationKey: EnvironmentKey { static let defaultValue: LibraryRouteDestination = LibraryRouteDestination() }
+    private struct FrontAMEntry_libraryRouteDestinationKey: EnvironmentKey { static var defaultValue: LibraryRouteDestination { LibraryRouteDestination() } }
     public var libraryRouteDestination: LibraryRouteDestination {
         get { self[FrontAMEntry_libraryRouteDestinationKey.self] }
         set { self[FrontAMEntry_libraryRouteDestinationKey.self] = newValue }

@@ -50,7 +50,7 @@ public struct ArtistDetailBackdrop: View {
                                                 isRegular: isRegular, scale: displayScale)
             let cached = request.url.flatMap { Self.cache.object(forKey: $0 as NSURL) }
             let ready = cached?.request == request ? cached : nil
-            let y = geometry.frame(in: .scrollView).minY
+            let y = geometry.frame(in: .global).minY // iOS16: no .scrollView space; header scrolls under full-screen scroll view, global approximates it
             let metrics = ImmersiveHeaderScrollMetrics(scrollDistance: -y, reduceMotion: reducesMotion)
             let maskSize = CGSize(width: geometry.size.width * displayScale, height: extent * displayScale)
             let pull = max(0, y)
@@ -281,9 +281,15 @@ private struct ArtistMenuSamples: Sendable {
         let i = 4 * (y * columns + x)
         let color = Color(.sRGB, red: Double(pixels[i]) / 255, green: Double(pixels[i + 1]) / 255,
                           blue: Double(pixels[i + 2]) / 255)
-        let mixed = fill.mix(with: color, by: opacity).resolve(in: EnvironmentValues())
-        return AlbumArtworkBackdrop.colorScheme(linearRed: Double(mixed.linearRed),
-                                                green: Double(mixed.linearGreen), blue: Double(mixed.linearBlue))
+        // iOS16: manual sRGB blend (Color.mix/resolve are iOS 18/17).
+        var fr: CGFloat = 0, fg: CGFloat = 0, fb: CGFloat = 0, fa: CGFloat = 0
+        UIColor(fill).getRed(&fr, green: &fg, blue: &fb, alpha: &fa)
+        let t = Double(min(max(opacity, 0), 1))
+        func lin(_ c: Double) -> Double { c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+        let r = lin(Double(fr) * (1 - t) + Double(pixels[i]) / 255 * t)
+        let g = lin(Double(fg) * (1 - t) + Double(pixels[i + 1]) / 255 * t)
+        let b = lin(Double(fb) * (1 - t) + Double(pixels[i + 2]) / 255 * t)
+        return AlbumArtworkBackdrop.colorScheme(linearRed: r, green: g, blue: b)
     }
 }
 

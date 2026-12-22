@@ -221,9 +221,8 @@ public struct GenericCollectionList<Item: Identifiable & Equatable>: UIViewContr
                   let latest else { return nil }
             let shelfItem = latest.shelfItem(item)
             let environment = environment
-            let traits = collectionView.traitCollection.modifyingTraits {
-                $0.preferredContentSizeCategory = UIContentSizeCategory(environment.dynamicTypeSize)
-            }
+            let traits = UITraitCollection(traitsFrom: [collectionView.traitCollection,
+                UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(environment.dynamicTypeSize))])
             return UIContextMenuConfiguration(identifier: item.id as NSString) {
                 let size = MenuPreviewCard.size(for: shelfItem.previewLines, compatibleWith: traits)
                 let preview = UIHostingController(rootView: MenuPreviewCard(artwork: shelfItem.artwork, lines: shelfItem.previewLines)

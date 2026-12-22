@@ -66,7 +66,7 @@ public struct ArtworkLoadAction {
 }
 
 extension EnvironmentValues {
-    private struct FrontAMEntry_artworkLoadActionKey: EnvironmentKey { static let defaultValue: ArtworkLoadAction = ArtworkLoadAction() }
+    private struct FrontAMEntry_artworkLoadActionKey: EnvironmentKey { static var defaultValue: ArtworkLoadAction { ArtworkLoadAction() } }
     public var artworkLoadAction: ArtworkLoadAction {
         get { self[FrontAMEntry_artworkLoadActionKey.self] }
         set { self[FrontAMEntry_artworkLoadActionKey.self] = newValue }

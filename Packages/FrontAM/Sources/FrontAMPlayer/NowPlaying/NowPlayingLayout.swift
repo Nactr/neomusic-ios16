@@ -325,7 +325,7 @@ enum NowPlayingDismissalHandleLayout {
 }
 
 private struct NowPlayingLayoutKey: EnvironmentKey {
-    static let defaultValue = ReferenceNowPlayingLayout()
+    static var defaultValue: ReferenceNowPlayingLayout { ReferenceNowPlayingLayout() }
 }
 
 extension EnvironmentValues {

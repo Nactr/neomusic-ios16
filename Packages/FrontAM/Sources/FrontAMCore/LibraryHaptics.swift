@@ -75,10 +75,10 @@ public enum LibraryHaptics {
 
         init(_ window: UIWindow) {
             self.window = window
-            soft = .init(style: .soft, view: window)
-            light = .init(style: .light, view: window)
-            medium = .init(style: .medium, view: window)
-            notification = .init(view: window)
+            soft = .init(style: .soft)
+            light = .init(style: .light)
+            medium = .init(style: .medium)
+            notification = .init()
         }
     }
 }

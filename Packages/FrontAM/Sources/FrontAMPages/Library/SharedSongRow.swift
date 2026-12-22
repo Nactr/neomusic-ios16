@@ -317,9 +317,8 @@ public struct SwipedSongBackground: UIViewRepresentable {
         }
 
         private func apply(to cell: UICollectionViewCell, state: UICellConfigurationState) {
-            let traits = cell.traitCollection.modifyingTraits {
-                $0.userInterfaceStyle = isDark ? .dark : .light
-            }
+            let traits = UITraitCollection(traitsFrom: [cell.traitCollection,
+                UITraitCollection(userInterfaceStyle: isDark ? .dark : .light)])
             let base = pageColor.resolvedColor(with: traits)
             let swiped = CollectionPagePalette(background: base, isDark: isDark).swiped
             var background = cell.defaultBackgroundConfiguration().updated(for: state)

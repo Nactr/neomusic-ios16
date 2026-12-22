@@ -83,15 +83,12 @@ public struct ArtistDetailView: View {
         let shade = shade
         // Dimming only darkens an already dark page, so the color scheme and text palette are
         // derived from the undimmed fill and stay stable for the whole scroll.
-        let color = background.fill(shade: ArtistScrollShade.top).resolve(in: EnvironmentValues())
-        let scheme = AlbumArtworkBackdrop.colorScheme(linearRed: Double(color.linearRed),
-                                                      green: Double(color.linearGreen), blue: Double(color.linearBlue))
-        let fillUIColor = UIColor(
-            red: CGFloat(ArtworkColorSpace.linearToSRGB(color.linearRed)),
-            green: CGFloat(ArtworkColorSpace.linearToSRGB(color.linearGreen)),
-            blue: CGFloat(ArtworkColorSpace.linearToSRGB(color.linearBlue)),
-            alpha: 1
-        )
+        // iOS16: resolve Color via UIColor (Color.resolve is iOS 17).
+        let fillUIColor = UIColor(background.fill(shade: ArtistScrollShade.top))
+        var cr: CGFloat = 0, cg: CGFloat = 0, cb: CGFloat = 0, ca: CGFloat = 0
+        fillUIColor.getRed(&cr, green: &cg, blue: &cb, alpha: &ca)
+        func lin(_ c: CGFloat) -> Double { let v = Double(c); return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        let scheme = AlbumArtworkBackdrop.colorScheme(linearRed: lin(cr), green: lin(cg), blue: lin(cb))
         let palette = CollectionPagePalette(background: fillUIColor, isDark: scheme == .dark)
         let barScheme = headerMenuScheme ?? scheme
         let barInk: Color = barScheme == .dark ? .white : .black

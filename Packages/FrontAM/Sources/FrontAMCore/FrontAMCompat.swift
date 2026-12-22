@@ -16,17 +16,18 @@ public extension ObservableObject {
 
 /// Republishes another object's `objectWillChange` as a tick so that
 /// DynamicProperty wrappers below can invalidate their owning view.
-@MainActor
-public final class FrontAMPublisherBox: ObservableObject {
+public final class FrontAMPublisherBox: ObservableObject, @unchecked Sendable {
     @Published public private(set) var tick = 0
     private var cancellable: AnyCancellable?
+    private let lock = NSLock()
 
     public init() {}
 
     public func retarget(_ publisher: AnyPublisher<Void, Never>?) {
-        cancellable = publisher?.sink { [weak self] in
-            MainActor.assumeIsolated { self?.tick &+= 1 }
+        let next = publisher?.receive(on: DispatchQueue.main).sink { [weak self] in
+            self?.tick &+= 1
         }
+        lock.lock(); cancellable = next; lock.unlock()
     }
 }
 
@@ -387,7 +388,6 @@ public enum FrontAMScrollTargetBehaviorCompat {
     case automatic
     case paging
     case viewAligned
-    case viewAligned(limitBehavior: FrontAMScrollTargetLimitBehaviorCompat)
 }
 
 public enum FrontAMScrollTargetLimitBehaviorCompat {
@@ -497,7 +497,9 @@ public func withAnimation<Result>(_ animation: Animation? = .default,
                                   completionCriteria: FrontAMAnimationCompletionCriteria,
                                   _ body: () throws -> Result,
                                   completion: @escaping () -> Void) rethrows -> Result {
-    let result = try withAnimation(animation, body)
+    var outcome: Result<Result, Error>!
+    withAnimation(animation) { outcome = Result { try body() } }
+    let result = try outcome.get()
     if animation == nil {
         DispatchQueue.main.async(execute: completion)
     } else {

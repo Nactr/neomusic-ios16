@@ -377,7 +377,7 @@ public enum PinnedTapAction: CaseIterable {
 }
 
 extension EnvironmentValues {
-    private struct FrontAMEntry_collectionMenuActionsKey: EnvironmentKey { static let defaultValue: CollectionMenuActions = CollectionMenuActions() }
+    private struct FrontAMEntry_collectionMenuActionsKey: EnvironmentKey { static var defaultValue: CollectionMenuActions { CollectionMenuActions() } }
     public var collectionMenuActions: CollectionMenuActions {
         get { self[FrontAMEntry_collectionMenuActionsKey.self] }
         set { self[FrontAMEntry_collectionMenuActionsKey.self] = newValue }
@@ -646,7 +646,7 @@ public enum OnlineSongTrailingSwipe: Equatable {
 }
 
 extension EnvironmentValues {
-    private struct FrontAMEntry_songMenuActionsKey: EnvironmentKey { static let defaultValue: SongMenuActions = SongMenuActions() }
+    private struct FrontAMEntry_songMenuActionsKey: EnvironmentKey { static var defaultValue: SongMenuActions { SongMenuActions() } }
     public var songMenuActions: SongMenuActions {
         get { self[FrontAMEntry_songMenuActionsKey.self] }
         set { self[FrontAMEntry_songMenuActionsKey.self] = newValue }

@@ -187,7 +187,7 @@ public struct OpenLibraryRouteAction {
 }
 
 extension EnvironmentValues {
-    private struct FrontAMEntry_storedOpenLibraryRouteKey: EnvironmentKey { static let defaultValue: OpenLibraryRouteAction = OpenLibraryRouteAction { _ in } }
+    private struct FrontAMEntry_storedOpenLibraryRouteKey: EnvironmentKey { static var defaultValue: OpenLibraryRouteAction { OpenLibraryRouteAction { _ in } } }
     private var storedOpenLibraryRoute: OpenLibraryRouteAction {
         get { self[FrontAMEntry_storedOpenLibraryRouteKey.self] }
         set { self[FrontAMEntry_storedOpenLibraryRouteKey.self] = newValue }
@@ -287,7 +287,7 @@ public struct CloseLibraryDetailAction {
 }
 
 extension EnvironmentValues {
-    private struct FrontAMEntry_closeLibraryDetailKey: EnvironmentKey { static let defaultValue: CloseLibraryDetailAction = CloseLibraryDetailAction() }
+    private struct FrontAMEntry_closeLibraryDetailKey: EnvironmentKey { static var defaultValue: CloseLibraryDetailAction { CloseLibraryDetailAction() } }
     public var closeLibraryDetail: CloseLibraryDetailAction {
         get { self[FrontAMEntry_closeLibraryDetailKey.self] }
         set { self[FrontAMEntry_closeLibraryDetailKey.self] = newValue }

@@ -294,8 +294,10 @@ final class NativeLyricsScrollView: UITableView, UITableViewDataSource, UITableV
             || previous?.bottomOverlayHeight != value.bottomOverlayHeight
             || previous?.hasSeparateControls != value.hasSeparateControls
         if previous?.hasSeparateControls != value.hasSeparateControls {
-            topEdgeEffect.isHidden = value.hasSeparateControls
-            bottomEdgeEffect.isHidden = value.hasSeparateControls
+            if #available(iOS 26.0, *) {
+                topEdgeEffect.isHidden = value.hasSeparateControls
+                bottomEdgeEffect.isHidden = value.hasSeparateControls
+            }
         }
         let translationChanged = hasAppliedLyricsInput && !replaced
             && renderedShowsTranslation != value.showsTranslation

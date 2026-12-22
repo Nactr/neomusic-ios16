@@ -33,33 +33,18 @@ public struct NowPlayingPlayPauseIcon: View {
         if reducesMotion {
             return .opacity
         }
-        return AnyTransition(NowPlayingPlayPauseTransition())
-    }
-}
-
-private struct NowPlayingPlayPauseTransition: Transition {
-    func body(content: Content, phase: TransitionPhase) -> some View {
-        let isDisappearing = phase == .didDisappear
-        let scale: CGFloat = switch phase {
-        case .willAppear: 0.14
-        case .identity: 1.0
-        case .didDisappear: 0.10
-        }
-        content
-            .scaleEffect(scale)
-            .animation(
-                isDisappearing
-                    ? .easeInOut(duration: 0.15)
-                    : .spring(response: 0.50, dampingFraction: 0.64),
-                value: phase
-            )
-            .opacity(phase == .identity ? 1 : 0)
-            .animation(
-                isDisappearing
-                    ? .linear(duration: 0.13)
-                    : .easeOut(duration: 0.19),
-                value: phase
-            )
+        // iOS 16: the Transition protocol / TransitionPhase are iOS 17.
+        // Asymmetric scale+opacity approximates the old phase-based morph
+        // (appear from 0.14 with the spring, disappear to 0.10 easeInOut);
+        // the separate opacity timing is folded into each side's animation.
+        return .asymmetric(
+            insertion: .scale(scale: 0.14)
+                .combined(with: .opacity)
+                .animation(.spring(response: 0.50, dampingFraction: 0.64)),
+            removal: .scale(scale: 0.10)
+                .combined(with: .opacity)
+                .animation(.easeInOut(duration: 0.15))
+        )
     }
 }
 

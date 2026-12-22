@@ -31,11 +31,12 @@ private struct DetailLoadingMask: ViewModifier {
                 // Keep the scroll view and any cover zoom target laid out beneath the color.
                 pageColor.ignoresSafeArea()
                     .opacity(awaitingDetail ? 1 : 0)
-                    .transaction(value: awaitingDetail) {
-                        // Detail publication may disable animations for the content underneath.
-                        $0.disablesAnimations = false
-                        $0.animation = reduceMotion || awaitingDetail ? nil : .easeInOut
-                    }
+                    // iOS 16: .transaction(value:) is iOS 17. Fade out animated,
+                    // fade in instant, matching the old transaction's animation.
+                    // (Detail publication may disable animations underneath; this
+                    // value-keyed animation on the overlay itself still runs.)
+                    .animation(reduceMotion || awaitingDetail ? nil : .easeInOut,
+                               value: awaitingDetail)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }

@@ -124,14 +124,15 @@ struct NowPlayingVolumeControl: View {
                     )
                     .position(x: trackCenterX, y: centerY)
                 }
+                // iOS 16: .animation(_:body:) is iOS 17; key to isInterfaceHidden.
+                .opacity(isInterfaceHidden ? 0 : 1)
                 .animation(
                     NowPlayingInterfaceTransition.controlOpacityAnimation(
                         isVisible: !isInterfaceHidden,
                         reducesMotion: accessibilityReduceMotion
-                    )
-                ) {
-                    $0.opacity(isInterfaceHidden ? 0 : 1)
-                }
+                    ),
+                    value: isInterfaceHidden
+                )
 
                 SystemVolumeSlider(volumeState: volumeState)
                     .frame(width: trackWidth, height: max(43, proxy.size.height))
@@ -280,7 +281,7 @@ final class AlignedSystemVolumeView: MPVolumeView {
         for slider in subviews.compactMap({ $0 as? UISlider }) {
             if slider.alpha != 1 { slider.alpha = 1 }
             if !slider.isUserInteractionEnabled { slider.isUserInteractionEnabled = true }
-            if slider.sliderStyle != .default { slider.sliderStyle = .default }
+            // UISlider.sliderStyle is iOS 26; on iOS 16 the default style is the only style.
             slider.minimumTrackTintColor = .clear
             slider.maximumTrackTintColor = .clear
             slider.thumbTintColor = .clear

@@ -104,27 +104,29 @@ struct NowPlayingBottomControls: View {
             .transformEnvironment(\.playerVisualsActive) {
                 if layer == .progress && isInterfaceHidden { $0 = false }
             }
+            // iOS 16: .animation(_:body:) is iOS 17; key the same animations
+            // to isInterfaceHidden, the only input that changes these values.
+            .offset(
+                y: isInterfaceHidden
+                    ? NowPlayingInterfaceTransition.hiddenOffset(for: layer)
+                        * layout.verticalScale
+                    : 0
+            )
             .animation(
                 NowPlayingInterfaceTransition.controlAnimation(
                     for: layer,
                     isVisible: !isInterfaceHidden,
                     reducesMotion: accessibilityReduceMotion
-                )
-            ) {
-                $0.offset(
-                    y: isInterfaceHidden
-                        ? NowPlayingInterfaceTransition.hiddenOffset(for: layer)
-                            * layout.verticalScale
-                        : 0
-                )
-            }
+                ),
+                value: isInterfaceHidden
+            )
+            .opacity(layer == .volume || !isInterfaceHidden ? 1 : 0)
             .animation(
                 NowPlayingInterfaceTransition.controlOpacityAnimation(
                     isVisible: !isInterfaceHidden,
                     reducesMotion: accessibilityReduceMotion
-                )
-            ) {
-                $0.opacity(layer == .volume || !isInterfaceHidden ? 1 : 0)
-            }
+                ),
+                value: isInterfaceHidden
+            )
     }
 }

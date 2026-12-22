@@ -240,7 +240,8 @@ public struct PlayerVisualHandoff: Equatable, Sendable {
     }
 }
 
-@MainActor public protocol PlayerPlaybackSource: AnyObject, ObservableObject {
+@MainActor public protocol PlayerPlaybackSource: AnyObject, ObservableObject
+    where ObjectWillChangePublisher == ObservableObjectPublisher {
     var tracks: [PlayerTrack] { get }
     var currentTrack: PlayerTrack? { get }
     var currentQueueIndex: Int { get }

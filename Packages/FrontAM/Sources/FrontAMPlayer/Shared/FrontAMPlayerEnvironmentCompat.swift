@@ -22,11 +22,14 @@ private struct FrontAMPlayerLyricsSourceKey: EnvironmentKey {
 }
 
 private struct FrontAMNowPlayingGeometryKey: EnvironmentKey {
-    static let defaultValue: NowPlayingGeometry? = nil
+    // Computed: NowPlayingGeometry is not Sendable, so a stored static
+    // defaultValue is rejected under strict concurrency.
+    static var defaultValue: NowPlayingGeometry? { nil }
 }
 
 private struct FrontAMNowPlayingProgressInteractionKey: EnvironmentKey {
-    static let defaultValue: NowPlayingProgressInteraction? = nil
+    // Computed for the same non-Sendable reason as the geometry key above.
+    static var defaultValue: NowPlayingProgressInteraction? { nil }
 }
 
 public extension EnvironmentValues {

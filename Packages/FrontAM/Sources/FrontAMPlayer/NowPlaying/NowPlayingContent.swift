@@ -152,7 +152,7 @@ struct NowPlayingContent<ArtworkTransition: ViewModifier>: View {
             .environment(\.nowPlayingControlsOverflow, textSize.isAccessibilitySize && !layout.hasSeparateControls
                          ? max(0, controlsHeight - NowPlayingBottomControls.overlayHeight) : 0)
         }
-        .coordinateSpace(.named(NowPlayingContentCoordinateSpace.name))
+        .coordinateSpace(name: NowPlayingContentCoordinateSpace.name)
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
         .environment(\.playerVisualsActive, foregroundVisualsActive)
@@ -1570,18 +1570,18 @@ struct QueueLinkedArtwork<ArtworkTransition: ViewModifier>: View {
                     fillsFrame: false,
                     showsShadow: resolved.showsShadow
                 )
-                    .transaction(disableStationaryGeometryAnimation) {
-                        $0.frame(width: resolved.frame.width, height: resolved.frame.height)
-                    }
+                    // iOS 16: .transaction(_:body:) is iOS 17; plain .transaction
+                    // also covers the artwork subtree (degraded scoping).
+                    .frame(width: resolved.frame.width, height: resolved.frame.height)
+                    .transaction(disableStationaryGeometryAnimation)
                     .scaleEffect(resolved.playbackScale)
                     .animation(reducesMotion ? nil : .interpolatingSpring(
                         mass: 1, stiffness: expanded ? 180 : 153, damping: expanded ? 16.4 : 22.8
                     ), value: expanded)
                     .modifier(artworkTransition)
                     .environment(\.playerArtworkTransitionTargetVisible, hasPopupArtworkTarget(in: geometry.size))
-                    .transaction(disableStationaryGeometryAnimation) {
-                        $0.position(x: resolved.frame.midX + CGFloat(32), y: resolved.frame.midY)
-                    }
+                    .position(x: resolved.frame.midX + CGFloat(32), y: resolved.frame.midY)
+                    .transaction(disableStationaryGeometryAnimation)
                     .scaleEffect(layout.hasSeparateControls && page != .artwork ? 0.9 : 1)
                     .opacity(layout.hasSeparateControls && page != .artwork ? 0 : 1)
                     .accessibilityHidden(layout.hasSeparateControls ? page != .artwork : geometryPage == .queue && offset.isArtworkOffscreen)

@@ -122,8 +122,10 @@ struct NowPlayingQueueList: UIViewRepresentable {
         collectionView.contentInset.top = NowPlayingSongHeader.lift
         collectionView.contentInset.bottom = Self.bottomFadeHeight
         collectionView.contentOffset.y = -collectionView.contentInset.top
-        collectionView.topEdgeEffect.isHidden = true
-        collectionView.bottomEdgeEffect.isHidden = true
+        if #available(iOS 26.0, *) {
+            collectionView.topEdgeEffect.isHidden = true
+            collectionView.bottomEdgeEffect.isHidden = true
+        }
         collectionView.allowsSelection = false
         collectionView.showsVerticalScrollIndicator = true
         collectionView.automaticallyAdjustsScrollIndicatorInsets = false
@@ -547,6 +549,12 @@ struct NowPlayingQueueList: UIViewRepresentable {
         private var historyByID: [PlayerHistoryEntry.ID: PlayerHistoryEntry] = [:]
         private var displayedHistory: [PlayerHistoryEntry] = []
         private var isReturningAfterHistoryClear = false
+        // Pre-iOS 17.4 there is no isScrollAnimating; a programmatic animated
+        // scroll is neither dragging nor decelerating, so track it here.
+        private var isProgrammaticScrollAnimating = false
+        private var isScrollAnimatingCompat: Bool {
+            isProgrammaticScrollAnimating || collectionView?.frontAMIsScrollAnimating == true
+        }
         private(set) var dataSource: UICollectionViewDiffableDataSource<Section, Item>?
         private weak var collectionView: EdgeFadedCollectionView?
         private var hasApplied = false
@@ -602,7 +610,7 @@ struct NowPlayingQueueList: UIViewRepresentable {
             latest = initial
             self.collectionView = collectionView
             initial.headerOffset?.queue = self
-            scrollFeedback = UIImpactFeedbackGenerator(style: .soft, view: collectionView)
+            scrollFeedback = UIImpactFeedbackGenerator(style: .soft)
             // Different UIHostingConfiguration content types need separate reuse pools.
             func makeRegistration() -> UICollectionView.CellRegistration<EdgeFadedListCell, Item> {
                 UICollectionView.CellRegistration { [weak self] cell, _, item in
@@ -668,7 +676,7 @@ struct NowPlayingQueueList: UIViewRepresentable {
             let previousList = previousVisibleList
             previousVisibleList = list
             if previousList?.player !== list.player
-                || (isReturningAfterHistoryClear && (!list.history.isEmpty || collectionView?.isScrollAnimating != true)) {
+                || (isReturningAfterHistoryClear && (!list.history.isEmpty || !isScrollAnimatingCompat)) {
                 isReturningAfterHistoryClear = false
             }
             let previousHistory = displayedHistory
@@ -1142,12 +1150,13 @@ struct NowPlayingQueueList: UIViewRepresentable {
             isReturningAfterHistoryClear = true
             player.clearPlaybackHistory()
             animateReturnToQueue(in: collectionView, reason: "clearHistory")
-            if !collectionView.isScrollAnimating { finishHistoryClear() }
+            if !isScrollAnimatingCompat { finishHistoryClear() }
         }
 
         private func finishHistoryClear() {
             guard isReturningAfterHistoryClear, var list = latest else { return }
             isReturningAfterHistoryClear = false
+            isProgrammaticScrollAnimating = false
             list.history = list.player.playbackHistory
             update(with: list)
         }
@@ -1362,8 +1371,9 @@ struct NowPlayingQueueList: UIViewRepresentable {
 
         func preparePageTransition(returningToQueue: Bool) {
             guard let collectionView else { return }
-            if collectionView.isDecelerating || collectionView.isScrollAnimating {
-                collectionView.stopScrollingAndZooming()
+            if collectionView.isDecelerating || isScrollAnimatingCompat {
+                collectionView.frontAMStopScrollingAndZooming()
+                isProgrammaticScrollAnimating = false
             }
             if returningToQueue {
                 snapshotTargetOffset = nil
@@ -1381,7 +1391,11 @@ struct NowPlayingQueueList: UIViewRepresentable {
         private func setQueueOffset(_ offset: CGFloat, in collectionView: EdgeFadedCollectionView,
                                     reason: String, animated: Bool = false) {
             let target = collectionView.queueRestOffset + offset
-            guard abs(collectionView.contentOffset.y - target) > 0.5 else { return }
+            guard abs(collectionView.contentOffset.y - target) > 0.5 else {
+                isProgrammaticScrollAnimating = false
+                return
+            }
+            isProgrammaticScrollAnimating = animated
             latest?.services?.diagnostics?.queueScroll("setContentOffset reason=\(reason) targetY=\(target) currentY=\(collectionView.contentOffset.y) animated=\(animated)")
             collectionView.setContentOffset(CGPoint(x: collectionView.contentOffset.x, y: target), animated: animated)
         }
@@ -1453,7 +1467,7 @@ struct NowPlayingQueueList: UIViewRepresentable {
             guard let latest else { return }
             let historyHeight = collectionView?.historyHeight ?? 0
             let offset = scrollView.contentOffset.y - (historyHeight - scrollView.adjustedContentInset.top)
-            if isReturningAfterHistoryClear, !scrollView.isScrollAnimating,
+            if isReturningAfterHistoryClear, !isScrollAnimatingCompat,
                offset >= -HistoryStops.restTolerance {
                 finishHistoryClear()
             }
@@ -1665,10 +1679,12 @@ struct NowPlayingQueueList: UIViewRepresentable {
         }
 
         func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
+            isProgrammaticScrollAnimating = false
             finishHistoryClear()
         }
 
         func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+            isProgrammaticScrollAnimating = false
             finishHistoryClear()
             guard let latest else { return }
             let historyHeight = collectionView?.historyHeight ?? 0
@@ -1684,6 +1700,30 @@ struct NowPlayingQueueList: UIViewRepresentable {
             latest.services?.diagnostics?.queueScroll(
                 "scrollViewWillBeginDragging offset=\(scrollView.contentOffset.y) queueOffset=\(offset)"
             )
+        }
+    }
+}
+
+// iOS 16 fallbacks for UIScrollView.isScrollAnimating /
+// stopScrollingAndZooming() (iOS 17.4).
+private extension UIScrollView {
+    var frontAMIsScrollAnimating: Bool {
+        if #available(iOS 17.4, *) {
+            return isScrollAnimating
+        }
+        // Approximation: a programmatic animated scroll that is neither
+        // dragging nor decelerating is not observable pre-17.4; callers only
+        // use this to defer work until scrolling settles.
+        return isTracking || isDragging || isDecelerating
+    }
+
+    func frontAMStopScrollingAndZooming() {
+        if #available(iOS 17.4, *) {
+            stopScrollingAndZooming()
+        } else {
+            // Re-setting the current offset without animation cancels any
+            // in-flight scroll/zoom animation.
+            setContentOffset(contentOffset, animated: false)
         }
     }
 }

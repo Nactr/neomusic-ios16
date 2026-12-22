@@ -321,10 +321,20 @@ extension NativeLyricsScrollView {
             }
             return
         }
-        let next = scroll.spring.value(fromValue: position, toValue: target,
-                                       initialVelocity: scroll.velocity, time: elapsed)
-        scroll.velocity = scroll.spring.velocity(fromValue: position, toValue: target,
+        // FrontAMSpringCompat.value is displacement from 0 toward `target`;
+        // shift by `position`. It has no velocity API, so approximate the
+        // instantaneous velocity with a central difference around `elapsed`.
+        let displacement = target - position
+        let next = position + scroll.spring.value(target: displacement,
                                                   initialVelocity: scroll.velocity, time: elapsed)
+        let velocityProbe: TimeInterval = 0.001
+        let ahead = scroll.spring.value(target: displacement,
+                                        initialVelocity: scroll.velocity,
+                                        time: elapsed + velocityProbe)
+        let behind = scroll.spring.value(target: displacement,
+                                         initialVelocity: scroll.velocity,
+                                         time: elapsed - velocityProbe)
+        scroll.velocity = (ahead - behind) / CGFloat(2 * velocityProbe)
         scrollMotion = scroll
         let nextOffset = clampedOffset(next, topInset: topInset)
         if abs(nextOffset - offset) > 0.01 {

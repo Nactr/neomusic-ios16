@@ -120,10 +120,8 @@ public struct LibraryHomeView: View {
         }
         .listStyle(.plain)
         .contentMarginsCompat(.bottom, sizeClass == .regular ? 96 : 0, for: .scrollContent)
-        .transaction(value: isContentReady) {
-            $0.animation = nil
-            $0.disablesAnimations = true
-        }
+        // iOS 16: .transaction(value:) is iOS 17; nil animation on the flip is the approximation.
+        .animation(nil, value: isContentReady)
         .libraryHomeNavigation(title: pageText("资料库"))
         .toolbar {
             if isEditingPinned {

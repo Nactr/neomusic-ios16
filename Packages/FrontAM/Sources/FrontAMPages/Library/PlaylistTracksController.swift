@@ -724,7 +724,14 @@ public final class PlaylistTracksController: UICollectionViewController, UIColle
             cancelHeaderReturn()
             return
         }
-        if collectionView.isDecelerating { collectionView.stopScrollingAndZooming() }
+        if collectionView.isDecelerating {
+            if #available(iOS 17.4, *) {
+                collectionView.stopScrollingAndZooming()
+            } else {
+                // Pre-17.4 fallback: re-setting the current offset halts deceleration.
+                collectionView.setContentOffset(collectionView.contentOffset, animated: false)
+            }
+        }
         let t = min(1, max(0, (link.targetTimestamp - move.time) / move.duration))
         let taper = 1 - t * t * t * t
         let remaining = exp(-move.slope * t) * taper * taper

@@ -186,7 +186,8 @@ struct NowPlayingLyricsPage: View {
         .opacity(contentReady ? 1 : 0)
         .allowsHitTesting(contentReady)
         .accessibilityHidden(!contentReady)
-        .transaction(value: contentReady) { $0.animation = nil; $0.disablesAnimations = true }
+        // iOS 16: .transaction(value:) is iOS 17; nil animation on the flip is the approximation.
+        .animation(nil, value: contentReady)
         .overlay {
             // Controls stay hidden while the next track loads, so the placeholder still has to reveal them.
             if isInterfaceHidden, lyrics == nil, errorMessage == nil {

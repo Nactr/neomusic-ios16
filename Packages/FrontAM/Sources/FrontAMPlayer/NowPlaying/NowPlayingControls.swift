@@ -365,7 +365,7 @@ private struct NowPlayingProgressSlider: UIViewRepresentable {
 
         init(player: PlayerState, interaction: NowPlayingProgressInteraction) {
             self.player = player
-            _interaction = ObservedObject(wrappedValue: interaction)
+            self.interaction = interaction
             self.lastTrackToken = player.presentedProgressTrackToken
         }
 

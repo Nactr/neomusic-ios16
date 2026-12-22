@@ -807,15 +807,20 @@ private struct NowPlayingHorizontalPan {
     }
 
     private func cancelHighlight(from view: UIView?) {
-        var cursor = view
-        while let current = cursor {
-            for recognizer in current.gestureRecognizers ?? []
-            where gestureRole(recognizer) == .highlight
-                && recognizer.isEnabled {
-                recognizer.isEnabled = false
-                recognizer.isEnabled = true
+        // Only reached from UIKit gesture callbacks (main thread), so the
+        // @MainActor gestureRole closure can be called synchronously;
+        // highlight cancellation must happen before onStart runs.
+        MainActor.assumeIsolated {
+            var cursor = view
+            while let current = cursor {
+                for recognizer in current.gestureRecognizers ?? []
+                where gestureRole(recognizer) == .highlight
+                    && recognizer.isEnabled {
+                    recognizer.isEnabled = false
+                    recognizer.isEnabled = true
+                }
+                cursor = current.superview
             }
-            cursor = current.superview
         }
     }
 

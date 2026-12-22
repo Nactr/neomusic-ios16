@@ -41,7 +41,6 @@ let package = Package(
         .library(name: "FrontAMPopup", targets: ["FrontAMPopup"]),
         .library(name: "FrontAMNavigation", targets: ["FrontAMNavigation"]),
         .library(name: "FrontAMPages", targets: ["FrontAMPages"]),
-        .library(name: "FrontAM", targets: ["FrontAM"]),
     ],
     dependencies: [
         .package(url: "https://github.com/LeoNatan/LNSwiftUIUtils.git", from: "1.1.5"),
@@ -98,11 +97,6 @@ let package = Package(
         ),
         .target(name: "FrontAMNavigation", dependencies: ["FrontAMCore"], resources: [.process("Resources")]),
         .target(name: "FrontAMPages", dependencies: ["FrontAMCore", "FrontAMNavigation"], resources: [.process("Resources")]),
-        .target(name: "FrontAM", dependencies: ["FrontAMCore", "FrontAMPlayer", "FrontAMPopup", "FrontAMNavigation", "FrontAMPages"]),
-        .testTarget(name: "FrontAMCoreTests", dependencies: ["FrontAMCore"]),
-        .testTarget(name: "FrontAMNavigationTests", dependencies: ["FrontAMNavigation"]),
-        .testTarget(name: "FrontAMPagesTests", dependencies: ["FrontAMPages"]),
-        .testTarget(name: "FrontAMPlayerTests", dependencies: ["FrontAMPlayer"]),
     ],
     swiftLanguageModes: [.v6],
     cxxLanguageStandard: .gnucxx20

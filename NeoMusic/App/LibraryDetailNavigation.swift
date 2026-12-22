@@ -76,7 +76,7 @@ extension FrontAMNavigationChrome {
     convenience init(isRoot: Bool, route: LibraryRoute? = nil) {
         let initial = isRoot ? nil : route?.initialCategoryTitle
         self.init(isRoot: isRoot, title: initial?.title ?? (isRoot ? "资料库" : ""),
-                  mode: isRoot ? .inline : initial?.mode == .large ? .always : .never)
+                  mode: isRoot ? .never : // .inline LargeTitleDisplayMode is iOS 17+ initial?.mode == .large ? .always : .never)
     }
 
     func setAlbumBackdrop(_ backdrop: AlbumArtworkBackdrop?) {

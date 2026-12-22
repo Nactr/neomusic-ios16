@@ -67,12 +67,7 @@ public final class FrontAMNavigationChrome: NSObject, UISearchResultsUpdating, U
         if item.title != title { item.title = title }
         let effectiveMode: UINavigationItem.LargeTitleDisplayMode = (isRoot && locksLargeTitleOnRoot) ? .always : mode
         if item.largeTitleDisplayMode != effectiveMode { item.largeTitleDisplayMode = effectiveMode }
-        if #available(iOS 26.0, *) {
-            let minimizesOnScroll = isRoot && UIDevice.current.userInterfaceIdiom != .pad
-            item.navigationBarMinimization.minimizationBehavior = minimizesOnScroll ? .onScrollDown : .never
-            item.navigationBarMinimization.restorationBehavior = minimizesOnScroll ? .atScrollEdge : .automatic
-            item.navigationBarMinimization.safeAreaAdjustment = minimizesOnScroll ? .disabled : .automatic
-        }
+        // navigationBarMinimization is iOS 27+ and absent from the iOS 26 SDK; dropped for the iOS 16 port.
     }
     public func setColorScheme(_ scheme: ColorScheme?) {
         setColorScheme(scheme, navigationBar: scheme)

@@ -152,19 +152,9 @@ public struct FrontAMTabs<Tab: Hashable>: UIViewControllerRepresentable {
     }
 
     private static func applySelectedItemAppearance(_ style: UIUserInterfaceStyle, to bar: UITabBar) {
+        // UITabBarAppearance has no overrideUserInterfaceStyle; forcing the
+        // style on the bar itself is the iOS 16 approximation.
         if bar.overrideUserInterfaceStyle != style { bar.overrideUserInterfaceStyle = style }
-        guard let item = bar.selectedItem else { return }
-        let standard = item.standardAppearance ?? bar.standardAppearance
-        if item.standardAppearance?.overrideUserInterfaceStyle != style {
-            let appearance = standard.copy()
-            appearance.overrideUserInterfaceStyle = style
-            item.standardAppearance = appearance
-        }
-        if item.scrollEdgeAppearance?.overrideUserInterfaceStyle != style {
-            let appearance = (item.scrollEdgeAppearance ?? bar.scrollEdgeAppearance ?? standard).copy()
-            appearance.overrideUserInterfaceStyle = style
-            item.scrollEdgeAppearance = appearance
-        }
     }
 
     @MainActor public final class Coordinator: NSObject, UITabBarControllerDelegate {

@@ -79,7 +79,7 @@ public final class FrontAMNavigationStack<Route: Hashable, Preview>: NSObject, U
     }
 
     public func makePage(_ content: AnyView, route: Route?, preview: Preview? = nil) -> FrontAMNavigationPage<Route> {
-        let initial = route.map(initialChrome) ?? (defaultRootTitle, .inline, nil)
+        let initial = route.map(initialChrome) ?? (defaultRootTitle, .never, nil) // .inline LargeTitleDisplayMode is iOS 17+
         let chrome = FrontAMNavigationChrome(isRoot: route == nil, title: initial.0, mode: initial.1)
         let page = FrontAMNavigationPage(chrome: chrome, route: route)
         chrome.onColorSchemeChange = { [weak self] in self?.updateColorScheme($0) }

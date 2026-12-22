@@ -334,7 +334,7 @@ private struct PlayerQualityDialogButton: UIViewRepresentable {
         let verticalInset: CGFloat = allowsWrapping ? 8 : 0
         configuration.contentInsets = NSDirectionalEdgeInsets(top: verticalInset, leading: 8,
                                                              bottom: verticalInset, trailing: 8)
-        configuration.cornerStyle = Capsule()
+        configuration.cornerStyle = .capsule
         configuration.titleLineBreakMode = allowsWrapping ? .byWordWrapping : .byClipping
         let ink: UIColor = context.environment.colorScheme == .dark ? .white : .black
         let inverseInk: UIColor = context.environment.colorScheme == .dark ? .black : .white

@@ -518,7 +518,7 @@ final class FrontAMUncheckedBox<T>: @unchecked Sendable {
 /// iOS 16 approximation of `withTransaction(_:_:)`: honors
 /// `disablesAnimations`, otherwise runs the body as-is.
 public func withTransaction<Result>(_ transaction: Transaction,
-                                    _ body: () throws -> Result) rethrows -> Result {
+                                    _ body: @escaping () throws -> Result) rethrows -> Result {
     if transaction.disablesAnimations {
         let bodyBox = FrontAMUncheckedBox(body)
         let outcomeBox = FrontAMUncheckedBox<Swift.Result<Result, Error>?>(nil)

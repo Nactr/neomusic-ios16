@@ -508,14 +508,22 @@ public func withAnimation<Result>(_ animation: Animation? = .default,
     return result
 }
 
+/// Box for crossing isolation boundaries in the shims below; callers are
+/// main-actor UI code in practice.
+final class FrontAMUncheckedBox<T>: @unchecked Sendable {
+    var value: T
+    init(_ value: T) { self.value = value }
+}
+
 /// iOS 16 approximation of `withTransaction(_:_:)`: honors
 /// `disablesAnimations`, otherwise runs the body as-is.
 public func withTransaction<Result>(_ transaction: Transaction,
                                     _ body: () throws -> Result) rethrows -> Result {
     if transaction.disablesAnimations {
-        var outcome: Swift.Result<Result, Error>!
-        UIView.performWithoutAnimation { outcome = Swift.Result { try body() } }
-        return try! outcome.get()
+        let bodyBox = FrontAMUncheckedBox(body)
+        let outcomeBox = FrontAMUncheckedBox<Swift.Result<Result, Error>?>(nil)
+        UIView.performWithoutAnimation { outcomeBox.value = Swift.Result { try bodyBox.value() } }
+        return try! outcomeBox.value!.get()
     }
     return try body()
 }

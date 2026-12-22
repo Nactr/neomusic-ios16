@@ -185,7 +185,8 @@ public enum FrontAMArtworkSize {
                 }
             }
         } onCancel: { [weak self] in
-            Task { @MainActor in self?.cancel(request, consumer: consumer) }
+            let box = FrontAMUncheckedBox(self)
+            Task { @MainActor in box.value?.cancel(request, consumer: consumer) }
         }
         return Task.isCancelled ? nil : image
     }

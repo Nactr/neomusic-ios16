@@ -497,8 +497,8 @@ public func withAnimation<Result>(_ animation: Animation? = .default,
                                   completionCriteria: FrontAMAnimationCompletionCriteria,
                                   _ body: () throws -> Result,
                                   completion: @escaping () -> Void) rethrows -> Result {
-    var outcome: Result<Result, Error>!
-    withAnimation(animation) { outcome = Result { try body() } }
+    var outcome: Swift.Result<Result, Error>!
+    withAnimation(animation) { outcome = Swift.Result { try body() } }
     let result = try outcome.get()
     if animation == nil {
         DispatchQueue.main.async(execute: completion)

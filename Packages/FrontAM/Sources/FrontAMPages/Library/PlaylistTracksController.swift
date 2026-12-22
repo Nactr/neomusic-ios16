@@ -713,7 +713,7 @@ public final class PlaylistTracksController: UICollectionViewController, UIColle
         let returnSpeed = abs(velocity.y) * 1000
         let duration = min(2.6, 7 * distance / returnSpeed)
         targetContentOffset.pointee.y = scrollView.contentOffset.y
-        headerReturn = (time: CACurrentMediaTime(), distance: distance, duration: duration, slope: returnSpeed * duration / distance)
+        headerReturn = (time: CACurrentMediaTime(), distance: distance, duration: Double(duration), slope: Double(returnSpeed * duration / distance))
         let link = CADisplayLink(target: self, selector: #selector(advanceHeaderReturn(_:)))
         returnLink = link
         link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)

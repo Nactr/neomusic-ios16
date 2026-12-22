@@ -1,0 +1,79 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-ipa
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version 2>&1 | tee build.log
+
+      - name: Restore binary assets from base64
+        run: |
+          find . -name '*.b64' -print0 | while IFS= read -r -d '' f; do
+            base64 -D -i "$f" -o "${f%.b64}"
+          done
+          echo "binaries restored" | tee -a build.log
+
+      - name: Build (no code signing)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project NeoMusic.xcodeproj \
+            -scheme NeoMusic \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO 2>&1 | tee -a build.log
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH=$(find build/Build/Products -name "NeoMusic.app" -type d | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "NeoMusic.app not found" | tee -a build.log
+            exit 1
+          fi
+          rm -rf Payload NeoMusic.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r NeoMusic.ipa Payload >> build.log
+          ls -lh NeoMusic.ipa | tee -a build.log
+          echo "BUILD_OK" >> build.log
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NeoMusic-unsigned-ipa
+          path: NeoMusic.ipa
+          if-no-files-found: error
+
+      - name: Publish result to builds branch
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/publish
+          cp build.log /tmp/publish/build.log 2>/dev/null || echo "no log" > /tmp/publish/build.log
+          if [ -f NeoMusic.ipa ]; then cp NeoMusic.ipa /tmp/publish/; fi
+          git checkout --orphan builds-publish
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp /tmp/publish/* .
+          git add -A
+          git commit -m "Build result $(date -u +%Y-%m-%dT%H:%M:%SZ) [skip ci]"
+          git push -f origin HEAD:builds

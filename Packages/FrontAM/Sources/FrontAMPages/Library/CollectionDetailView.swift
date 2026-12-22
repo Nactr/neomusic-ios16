@@ -560,7 +560,7 @@ private struct FavoritesHeaderStar: View {
         let currentDistance = playlistScrollDistance?.distance ?? scrollDistance
         let distance = min(max(currentDistance, 0), 490)
         let opacity = 1 - min(max(distance - 130, 0) / 360, 1)
-        let blurRadius = reducesMotion ? 0 : min(max(distance - 110, 0) * 0.15, 57)
+        let blurRadius = reducesMotion ? 0 : (min(max(distance - 110, 0) * 0.15, 28) / 2).rounded() * 2
         Color.clear.overlay(alignment: .top) {
             if opacity > 0.001 {
                 Image(systemName: "star.fill")

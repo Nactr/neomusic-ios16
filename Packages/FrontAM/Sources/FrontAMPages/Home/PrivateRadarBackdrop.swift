@@ -10,7 +10,7 @@ struct PrivateRadarBackdrop: View {
     private var runs: Bool { isActive && !reduceMotion }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 60, paused: !runs)) { tick in
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !runs)) { tick in
             let elapsed = reduceMotion ? 0 : clock.elapsed(at: tick.date) * Self.playbackRate
             Canvas { context, size in
                 HeartCornerWaveEngine.draw(context, size: size, time: elapsed)

@@ -15,11 +15,11 @@ import UIKit
 
     func cached(_ url: URL, pixels: Int) -> UIImage? { memory.cached(url, pixels: pixels) }
     func load(_ url: URL, pixels: Int) async -> UIImage? {
-        let image = await memory.load(url, pixels: pixels)
-        if image != nil, pixels >= 256 {
-            warmBackdropIfNeeded(for: url)
-        }
-        return image
+        // No backdrop-color warming here: every >=256px cover used to trigger
+        // a kMeans extraction, so scrolling home/library kept background CPU
+        // saturated competing with cell layout. loadBackdrop extracts on
+        // demand (detail open) and the result is persisted.
+        await memory.load(url, pixels: pixels)
     }
     func resolvedURL(for id: String) -> URL? { memory.resolvedURL(for: id) }
     func registerResolvedArtwork(_ id: String, url: URL) { memory.registerResolvedArtwork(id, url: url) }
@@ -29,11 +29,6 @@ import UIKit
         if let cached = cachedBackdrop(for: .file(url)) { return cached }
         let result = await backdropTask(for: url, priority: nil).value
         return Task.isCancelled ? nil : result
-    }
-
-    private func warmBackdropIfNeeded(for url: URL) {
-        guard !Task.isCancelled, url.isFileURL, cachedBackdrop(for: .file(url)) == nil else { return }
-        _ = backdropTask(for: url, priority: .utility)
     }
 
     // A visible request can join an existing preheat, even if the initiating view disappears.

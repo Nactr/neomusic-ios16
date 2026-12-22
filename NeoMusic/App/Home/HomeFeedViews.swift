@@ -81,8 +81,21 @@ struct NeoMusicHomeFeedView: View {
                 }
             }
             .scrollTargetLayoutCompat()
+            // iOS 16: contentMargins(.scrollContent) has no equivalent shim.
+            // Padding the ScrollView itself (the old contentMarginsCompat
+            // approximation) insets its frame, so cards clip 20pt short of
+            // both screen edges (shadow cut, peek card truncated behind a
+            // white gutter). Padding the stack instead puts the margin
+            // inside the scrollable content: at 375pt the first 248pt card
+            // sits at x=20...268 fully visible and the next card peeks
+            // 95pt to the screen edge, as upstream. Vertical padding +
+            // negative outer padding gives the card shadow (r=16, y=12)
+            // room inside the clip bounds (scrollClipDisabled is a no-op
+            // shim) without changing the row's layout height.
+            .padding(.horizontal, margin)
+            .padding(.vertical, 20)
         }
-        .contentMarginsCompat(.horizontal, margin, for: .scrollContent)
+        .padding(.vertical, -20)
         .scrollTargetBehaviorCompat()
         .scrollIndicators(.hidden)
         .scrollClipDisabledCompat()
@@ -254,8 +267,8 @@ private struct HomePlaceholderShelf: View {
                     }
                 }
                 .scrollTargetLayoutCompat()
+                .padding(.horizontal, margin)
             }
-            .contentMarginsCompat(.horizontal, margin, for: .scrollContent)
             .scrollIndicators(.hidden)
             .accessibilityIdentifier("home.placeholder-shelf.\(section.id)")
         }
@@ -365,8 +378,8 @@ private struct NeoMusicHomeContentShelf: View {
                 }
             }
             .scrollTargetLayoutCompat()
+            .padding(.horizontal, margin)
         }
-        .contentMarginsCompat(.horizontal, margin, for: .scrollContent)
         .scrollIndicators(.hidden)
         .scrollClipDisabledCompat()
         .accessibilityIdentifier("home.shelf.\(section.id)")

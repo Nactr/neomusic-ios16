@@ -116,7 +116,7 @@ struct HeroCardShell<Background: View>: View {
                         .allowsHitTesting(false)
                     }
                     .contentShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard))
-                    .shadow(color: .black.opacity(0.18), radius: 16, x: 0, y: 12)
+                    .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 6)
             }
             .buttonStyle(.plain)
         } else {
@@ -125,7 +125,7 @@ struct HeroCardShell<Background: View>: View {
                     .background {
                         RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard)
                             .fill(Color(.systemBackground))
-                            .shadow(color: .black.opacity(0.18), radius: 16, x: 0, y: 12)
+                            .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 6)
                     }
                     .contentShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard))
             }
@@ -390,10 +390,15 @@ struct HomeRadarPlaylistHeroCard: View {
             zoomSource: .init(sources: sources, sourceID: sourceID),
             action: openDetail
         ) {
-            RadarHeroWaveBackdrop(
-                theme: card.theme,
-                isActive: coverVisible && scenePhase != .background
-            )
+            // Paper color under the Canvas so the card keeps its theme
+            // color even if the wave layer ever draws nothing.
+            ZStack {
+                card.theme.paperRGB.color
+                RadarHeroWaveBackdrop(
+                    theme: card.theme,
+                    isActive: coverVisible && scenePhase != .background
+                )
+            }
         }
         .onScrollVisibilityChangeCompat(threshold: 0.01) { coverVisible = $0 }
         .accessibilityLabel(card.title)

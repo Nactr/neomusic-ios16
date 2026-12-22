@@ -92,8 +92,13 @@ class LNPopupUILayerTransitionHelper: NSObject, LNPopupTransitionView {
 	
 	@objc(_transitionDidEnd)
 	func transitionDidEnd() {
-		cornerRadiusLayers?.forEach { objc_setAssociatedObject($0, &shouldIgnoreCornerAndShadowsSetKey, nil, .OBJC_ASSOCIATION_RETAIN) }
-		cornerRadiusLayers?.enumerated().forEach { $1.masksToBounds = originalMasksToBoundsValues[$0] }
+		// zip, never subscript: originalMasksToBoundsValues is empty if
+		// this runs without a matching transitionWillBegin.
+		for (layer, originalValue) in zip(cornerRadiusLayers ?? [], originalMasksToBoundsValues) {
+			objc_setAssociatedObject(layer, &shouldIgnoreCornerAndShadowsSetKey, nil, .OBJC_ASSOCIATION_RETAIN)
+			layer.masksToBounds = originalValue
+		}
+		originalMasksToBoundsValues = []
 		if let shadowLayer {
 			objc_setAssociatedObject(shadowLayer, &shouldIgnoreCornerAndShadowsSetKey, nil, .OBJC_ASSOCIATION_RETAIN)
 			shadowLayer.shadowOpacity = origShadowOpacity

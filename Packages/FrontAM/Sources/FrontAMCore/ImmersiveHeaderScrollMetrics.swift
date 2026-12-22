@@ -5,7 +5,11 @@ import CoreGraphics
 package struct ImmersiveHeaderScrollMetrics: Equatable, Sendable {
     package static let fadeStartDistance: CGFloat = 150
     package static let fadeSpanDistance: CGFloat = 330
-    package static let maxBlurRadius: CGFloat = 60
+    // iOS 16 / SE3: radius 60 re-blurs a full-width artwork every scroll
+    // frame. 28 reads the same under the opacity fade, and quantizing to
+    // 2pt steps lets CoreAnimation reuse the blurred texture between steps
+    // (only offset/opacity, which are cheap composites, change per frame).
+    package static let maxBlurRadius: CGFloat = 28
     package static let parallaxFactor: CGFloat = 0.6
 
     package let fadeProgress: CGFloat
@@ -17,7 +21,7 @@ package struct ImmersiveHeaderScrollMetrics: Equatable, Sendable {
         let upward = max(0, scrollDistance)
         let progress = min(1, max(0, (upward - Self.fadeStartDistance) / Self.fadeSpanDistance))
         self.fadeProgress = progress
-        self.blurRadius = reduceMotion ? 0 : Self.maxBlurRadius * progress
+        self.blurRadius = reduceMotion ? 0 : (Self.maxBlurRadius * progress / 2).rounded() * 2
         self.opacity = Double(1 - progress)
         self.parallaxOffset = reduceMotion ? 0 : upward * Self.parallaxFactor
     }

@@ -104,6 +104,13 @@ public struct FrontAMPlayerPopup<MissingArtwork: View, ExpandedContent: View>: V
                         expandedContent(isPresented) { isPresented = false }
                     }
                         .frontAMEnvironment(actions)
+                        // LNPopupUI hosts this content in its own
+                        // UIHostingController, so environment objects from
+                        // the presenting hierarchy do not reach it. The
+                        // expanded content (and PlayerPopupContent itself)
+                        // reads PlayerState via @EnvironmentObject; without
+                        // this injection it traps on first open.
+                        .frontAMEnvironment(player)
                         .environment(\.playerVolumeHUDRefreshID, volumeHUDRefreshID)
                         .environment(\.immersiveCollectionDetailEnabled, immersiveCollectionDetailEnabled)
                         .environment(\.nowPlayingPageRequest, pageRequest)
@@ -133,6 +140,8 @@ public struct FrontAMPlayerPopup<MissingArtwork: View, ExpandedContent: View>: V
             }
             .popupCloseButtonStyle(.none)
             .popupBarMarqueeScrollEnabled(isBarActive)
+            // Floating bar shadow blurs over scrolling content; keep it tight.
+            .popupBarFloatingBackgroundShadow(radius: 8)
             .onChangeCompat(of: displayedTrack == nil, initial: true) { _, empty in
                 if empty { isPresented = false }
             }

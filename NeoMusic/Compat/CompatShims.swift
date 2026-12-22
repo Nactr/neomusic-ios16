@@ -73,13 +73,31 @@ final class CompatObservation {
         }
     }
 
+    private var forwardScheduled = false
+
     /// Forward child objects' `objectWillChange` to the owner's publisher, so
     /// views observing only the parent still refresh when a nested store
     /// mutates (the fine-grained tracking @Observable provided for free).
+    ///
+    /// Sends are coalesced to one per main-runloop turn: a store writing
+    /// several @Published properties (or nested forwarding chains, e.g.
+    /// streamCache -> music store -> account -> AppShell) used to multiply
+    /// into one whole-tree invalidation per write. The owner is captured
+    /// weakly; capturing it strongly formed a retain cycle through the
+    /// cancellables stored on the owner itself.
     func forward(to owner: ObservableObjectPublisher,
                  from publishers: [ObservableObjectPublisher?]) {
         cancellables = publishers.compactMap { $0 }.map { publisher in
-            publisher.sink { _ in owner.send() }
+            publisher.sink { [weak self, weak owner] _ in
+                Task { @MainActor in
+                    guard let self, !self.forwardScheduled else { return }
+                    self.forwardScheduled = true
+                    Task { @MainActor in
+                        self.forwardScheduled = false
+                        owner?.send()
+                    }
+                }
+            }
         }
     }
 }

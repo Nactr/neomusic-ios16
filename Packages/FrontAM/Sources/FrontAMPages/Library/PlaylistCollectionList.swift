@@ -77,6 +77,7 @@ public struct GenericCollectionList<Item: Identifiable & Equatable>: UIViewContr
         private var configuredColorScheme: ColorScheme?
         private var configuredDynamicTypeSize: DynamicTypeSize?
         private var configuredLocale: Locale?
+        private var appliedRowCount = 0
         private let prefetchTasks = CollectionArtworkPrefetchTasks()
 
         private static var separatorLeading: CGFloat { 20 + 64 + 12 }
@@ -112,6 +113,15 @@ public struct GenericCollectionList<Item: Identifiable & Equatable>: UIViewContr
             }
             let appearanceChanged = configuredColorScheme != environment.colorScheme
                 || configuredDynamicTypeSize != environment.dynamicTypeSize || configuredLocale != environment.locale
+            // Fast path: parent republishes (nested objectWillChange
+            // forwarding) re-run update with identical items; rebuilding the
+            // id dictionary + row array each time is O(n) allocation churn.
+            if hasApplied, !appearanceChanged,
+               (previousList?.header != nil) == (list.header != nil),
+               previousList?.items == list.items {
+                latest = list
+                return
+            }
             for item in list.items where unique[item.id] == nil {
                 unique[item.id] = item
                 let row = Row.item(item.id)
@@ -132,6 +142,7 @@ public struct GenericCollectionList<Item: Identifiable & Equatable>: UIViewContr
                 if list.header != nil { snapshot.appendItems([.header]) }
                 snapshot.appendItems(rows)
             }
+            appliedRowCount = rows.count + (list.header != nil ? 1 : 0)
             snapshot.reconfigureItems(changed)
             let needsLayout = configuredDynamicTypeSize != environment.dynamicTypeSize
             configuredColorScheme = environment.colorScheme
@@ -185,7 +196,9 @@ public struct GenericCollectionList<Item: Identifiable & Equatable>: UIViewContr
                 separator.bottomSeparatorVisibility = .hidden
                 return separator
             }
-            let isLast = indexPath.item == (dataSource?.snapshot().numberOfItems ?? 0) - 1
+            // Cached count: snapshot() copies every identifier, and the
+            // separator handler runs per cell during layout/scroll.
+            let isLast = indexPath.item == appliedRowCount - 1
             separator.bottomSeparatorVisibility = isLast ? .hidden : .visible
             separator.bottomSeparatorInsets = NSDirectionalEdgeInsets(top: 0, leading: Self.separatorLeading, bottom: 0, trailing: 20)
             return separator

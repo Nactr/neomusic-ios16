@@ -65,8 +65,8 @@ struct HomeMemoryPlaylistShelf: View {
                         }
                     }
                     .scrollTargetLayoutCompat()
+                    .padding(.horizontal, margin)
                 }
-                .contentMarginsCompat(.horizontal, margin, for: .scrollContent)
                 .scrollIndicators(.hidden)
                 .scrollClipDisabledCompat()
                 .accessibilityIdentifier("home.shelf.\(section.id)")

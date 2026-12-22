@@ -582,7 +582,7 @@ struct RadarHeroWaveBackdrop: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion || !isActive)) { _ in
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion || !isActive)) { _ in
             let elapsed = reduceMotion ? 0 : RadarHeroWaveClock.clock.elapsed()
             Canvas { context, size in
                 context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(theme.paperRGB.color))

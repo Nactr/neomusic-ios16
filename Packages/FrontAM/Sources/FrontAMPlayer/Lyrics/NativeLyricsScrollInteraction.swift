@@ -146,8 +146,11 @@ extension NativeLyricsScrollView {
                             lineHeight: Double(lineHeight)
                         )
                     }
-                    if cell.appearance.distanceBlurRadius != radius {
-                        cell.appearance.distanceBlurRadius = radius
+                    // Quantize: the raw radius changes every scroll frame,
+                    // republishing + re-blurring every visible row per frame.
+                    let quantizedRadius = (radius * 4).rounded() / 4
+                    if cell.appearance.distanceBlurRadius != quantizedRadius {
+                        cell.appearance.distanceBlurRadius = quantizedRadius
                     }
                 }
                 input.rowGeometry.record(

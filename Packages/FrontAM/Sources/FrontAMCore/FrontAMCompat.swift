@@ -19,13 +19,41 @@ public extension ObservableObject {
 public final class FrontAMPublisherBox: ObservableObject, @unchecked Sendable {
     @Published public private(set) var tick = 0
     private var cancellable: AnyCancellable?
+    private weak var targetObject: AnyObject?
+    private var tickScheduled = false
     private let lock = NSLock()
 
     public init() {}
 
-    public func retarget(_ publisher: AnyPublisher<Void, Never>?) {
-        let next = publisher?.receive(on: DispatchQueue.main).sink { [weak self] in
-            self?.tick &+= 1
+    /// `object` is the observed object (held weakly). DynamicProperty
+    /// .update() runs before every body evaluation, so without this check
+    /// every observing view tore down and recreated its Combine
+    /// subscription on every update (per visible row, per publish). Pass
+    /// nil only when the object is unknown; that keeps the old
+    /// always-retarget behaviour.
+    public func retarget(_ publisher: AnyPublisher<Void, Never>?,
+                         object: AnyObject? = nil) {
+        lock.lock()
+        if let object, object === targetObject, cancellable != nil {
+            lock.unlock()
+            return
+        }
+        targetObject = object
+        lock.unlock()
+        let next = publisher?.sink { [weak self] in
+            // Coalesce bursts: several @Published writes in one turn (and
+            // nested objectWillChange forwarding) become one invalidation.
+            guard let self else { return }
+            self.lock.lock()
+            let alreadyScheduled = self.tickScheduled
+            self.tickScheduled = true
+            self.lock.unlock()
+            guard !alreadyScheduled else { return }
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.lock.lock(); self.tickScheduled = false; self.lock.unlock()
+                self.tick &+= 1
+            }
         }
         lock.lock(); cancellable = next; lock.unlock()
     }
@@ -43,7 +71,7 @@ public struct FrontAMObservedOptionalObject<Object: ObservableObject>: DynamicPr
     }
 
     public mutating func update() {
-        box.retarget(wrappedValue?.frontAMObjectWillChange)
+        box.retarget(wrappedValue?.frontAMObjectWillChange, object: wrappedValue)
     }
 }
 
@@ -65,7 +93,17 @@ public struct FrontAMObservedEnvironment<Value>: DynamicProperty {
     public var wrappedValue: Value { value }
 
     public mutating func update() {
-        box.retarget(publisher(value))
+        box.retarget(publisher(value), object: Self.observedObject(of: value))
+    }
+
+    /// All call sites observe an optional class instance; recover its
+    /// identity so retarget can skip redundant re-subscriptions. Returns
+    /// nil for non-optional / value types (always-retarget fallback).
+    private static func observedObject(of value: Value) -> AnyObject? {
+        let mirror = Mirror(reflecting: value)
+        guard mirror.displayStyle == .optional,
+              let child = mirror.children.first else { return nil }
+        return child.value as AnyObject
     }
 }
 
@@ -317,7 +355,10 @@ public enum FrontAMGlassEffectCompat {
 }
 
 public extension View {
-    /// contentMargins (iOS 17) approximated with padding.
+    /// contentMargins (iOS 17) approximated with padding. NOTE: on a
+    /// horizontal ScrollView this insets the scroll frame itself, clipping
+    /// cards short of the screen edges; horizontal shelves must instead
+    /// pad their LazyHStack content (see HomeFeedView shelves).
     func contentMarginsCompat(_ edges: Edge.Set, _ length: CGFloat?,
                               for placement: FrontAMScrollMarginsPlacement = .automatic) -> some View {
         padding(edges, length)

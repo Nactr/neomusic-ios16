@@ -60,8 +60,13 @@ public struct HomeFeedView: View {
                                 }
                             }
                         }.scrollTargetLayoutCompat()
+                        // Margin inside the scroll content (see
+                        // NeoMusicHomeFeedView.heroShelf): padding the
+                        // ScrollView clips cards short of the screen edges.
+                        .padding(.horizontal, margin)
+                        .padding(.vertical, 20)
                     }
-                    .contentMarginsCompat(.horizontal, margin, for: .scrollContent)
+                    .padding(.vertical, -20)
                     .scrollTargetBehaviorCompat(.viewAligned)
                     .scrollIndicators(.hidden)
                     .scrollClipDisabledCompat()
@@ -223,7 +228,7 @@ public struct HomeQuickActionCardLabel: View {
                         .allowsHitTesting(false)
                 }
                 .contentShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard, style: .continuous))
-                .shadow(color: .black.opacity(0.18), radius: 16, x: 0, y: 12)
+                .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 6)
                 .onScrollVisibilityChangeCompat(threshold: 0.01) { coverVisible = $0 }
         } else if item.action.hasAnimatedCover {
             label(showsArtwork: true)
@@ -237,6 +242,22 @@ public struct HomeQuickActionCardLabel: View {
         }
     }
 
+    /// Solid brand color per animated card, matching each backdrop's
+    /// dominant ink (radar orange-red, roaming sapphire, daily pink,
+    /// style/hot violet). Only ever visible if the backdrop draws nothing.
+    private var animatedBackdropFallback: Color {
+        switch item.action {
+        case .heartMode, .privateRadar:
+            return Color(.sRGB, red: 0xF7 / 255, green: 0x53 / 255, blue: 0x2D / 255)
+        case .privateRoaming:
+            return Color(.sRGB, red: 0x2B / 255, green: 0x51 / 255, blue: 0xAA / 255)
+        case .dailySongs:
+            return Color(.sRGB, red: 0xFF / 255, green: 0x4D / 255, blue: 0x8D / 255)
+        default:
+            return Color(.sRGB, red: 0x7E / 255, green: 0x45 / 255, blue: 0xFF / 255)
+        }
+    }
+
     private func label(showsArtwork: Bool) -> some View {
         let animated = item.action.hasAnimatedCover
         let artworkIsVisible = animated || showsArtwork && item.artwork != nil && hasVisibleArtwork
@@ -246,7 +267,16 @@ public struct HomeQuickActionCardLabel: View {
                                    secondaryColor: artworkIsVisible ? .white.opacity(0.85) : .secondary)
             .background {
                 let artwork = AnyView(
-                    Group {
+                    ZStack {
+                        // Opaque fallback under every animated backdrop: if a
+                        // Canvas/Metal/shader-degraded layer ever renders
+                        // empty, the card keeps its color (and its white
+                        // text stays legible) instead of going blank white
+                        // over the system-background shell.
+                        if item.action.hasAnimatedCover {
+                            animatedBackdropFallback
+                        }
+                        Group {
                         if item.action.usesRadarBackdrop {
                             PrivateRadarBackdrop(isActive: coverVisible && scenePhase != .background)
                         } else if item.action == .privateRoaming {
@@ -257,6 +287,7 @@ public struct HomeQuickActionCardLabel: View {
                             HomeQuickActionArtwork(item: item, onVisibleArtworkChange: { hasVisibleArtwork = $0 })
                         } else {
                             Color(.secondarySystemFill).onAppear { hasVisibleArtwork = false }
+                        }
                         }
                     }.id(sourceID)
                 )
@@ -283,7 +314,7 @@ public struct HomeQuickActionCardLabel: View {
                 if !item.action.usesWholeCardZoom {
                     RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard)
                         .fill(Color(.systemBackground))
-                        .shadow(color: .black.opacity(0.18), radius: 16, x: 0, y: 12)
+                        .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 6)
                 }
             }
             .contentShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard, style: .continuous))
@@ -516,8 +547,8 @@ private struct HomeContentShelf: View {
                     }
                 }
             }.scrollTargetLayoutCompat()
+            .padding(.horizontal, margin)
         }
-        .contentMarginsCompat(.horizontal, margin, for: .scrollContent)
         .scrollIndicators(.hidden)
         .scrollClipDisabledCompat()
         .accessibilityIdentifier("home.shelf.\(section.id)")
@@ -597,7 +628,7 @@ private struct HomeContentCard: View {
                         if large {
                             RoundedRectangle(cornerRadius: DesignTokens.Radius.heroCard)
                                 .fill(Color(.systemBackground))
-                                .shadow(color: .black.opacity(0.18), radius: 16, x: 0, y: 12)
+                                .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 6)
                         }
                     }
                 if !large {

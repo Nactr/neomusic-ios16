@@ -284,7 +284,8 @@ private final class HomeSilkMTKView: MTKView, MTKViewDelegate {
         autoResizeDrawable = true
         enableSetNeedsDisplay = false
         contentScaleFactor = 2.0
-        preferredFramesPerSecond = 60
+        // Ambient silk shader; 30fps halves GPU work while the home feed scrolls (SE3).
+        preferredFramesPerSecond = 30
         isUserInteractionEnabled = false
         clearColor = MTLClearColor(
             red: Double(preset.veil.x),

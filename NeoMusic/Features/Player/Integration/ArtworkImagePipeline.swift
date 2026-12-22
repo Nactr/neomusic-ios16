@@ -62,7 +62,10 @@ import UIKit
         }
     }
     nonisolated static func configureMemoryCache() {
-        ImageCache.shared.costLimit = min(Int(ProcessInfo.processInfo.physicalMemory / 16), 384 * 1_024 * 1_024)
+        // SE3 has 4GB RAM; this cache plus the local artwork cache must not
+        // hold ~450MB of decoded images (memory pressure -> purge -> re-decode
+        // mid-scroll).
+        ImageCache.shared.costLimit = min(Int(ProcessInfo.processInfo.physicalMemory / 32), 128 * 1_024 * 1_024)
     }
 
     nonisolated private static func localSize(for request: PlayerArtworkRequest, usesTargetBounds: Bool) -> ImageSourceThumbnail.Size {

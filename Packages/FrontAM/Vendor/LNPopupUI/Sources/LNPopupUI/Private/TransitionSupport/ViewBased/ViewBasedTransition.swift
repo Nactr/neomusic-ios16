@@ -26,6 +26,15 @@ extension UIView {
 class LNPopupUIViewTransitionHelper: NSObject, LNPopupTransitionView {
 	let isContainer: Bool
 	var originalMasksToBoundsValues: [Bool] = []
+	// Views masked in transitionWillBegin, snapshotted alongside their
+	// original values. viewsForCornerRadius is recomputed from the live
+	// hierarchy on every access, and the SwiftUI subtree under the
+	// transition target changes during the open/close animation (content
+	// mounting, isActive flips), so re-deriving the list in
+	// transitionDidEnd can yield more views than there are saved values
+	// and trap on subscript. Restore exactly the snapshotted views.
+	var maskedViews: [UIView] = []
+	var transitionBegan = false
 	var viewsForCornerRadius: [UIView]? {
 		var viewToUse = self.sourceView
 		
@@ -67,8 +76,10 @@ class LNPopupUIViewTransitionHelper: NSObject, LNPopupTransitionView {
 	
 	@objc(_transitionWillBeginToState:)
 	func transitionWillBegin(to state: UIViewController.PopupPresentationState) {
-		originalMasksToBoundsValues = viewsForCornerRadius?.map { $0.layer.masksToBounds } ?? []
-		viewsForCornerRadius?.forEach {
+		transitionBegan = true
+		maskedViews = viewsForCornerRadius ?? []
+		originalMasksToBoundsValues = maskedViews.map { $0.layer.masksToBounds }
+		maskedViews.forEach {
 			$0.layer.masksToBounds = true
 			objc_setAssociatedObject($0.layer, &shouldIgnoreCornerAndShadowsSetKey, true, .OBJC_ASSOCIATION_RETAIN)
 		}
@@ -88,8 +99,20 @@ class LNPopupUIViewTransitionHelper: NSObject, LNPopupTransitionView {
 	
 	@objc(_transitionDidEnd)
 	func transitionDidEnd() {
-		viewsForCornerRadius?.forEach { objc_setAssociatedObject($0.layer, &shouldIgnoreCornerAndShadowsSetKey, nil, .OBJC_ASSOCIATION_RETAIN) }
-		viewsForCornerRadius?.enumerated().forEach { $1.layer.masksToBounds = originalMasksToBoundsValues[$0] }
+		// zip, never subscript: if this runs without a matching
+		// transitionWillBegin (animator completion after an interrupted
+		// transition), both lists are empty and this is a no-op instead
+		// of an out-of-range trap.
+		for (view, originalValue) in zip(maskedViews, originalMasksToBoundsValues) {
+			objc_setAssociatedObject(view.layer, &shouldIgnoreCornerAndShadowsSetKey, nil, .OBJC_ASSOCIATION_RETAIN)
+			view.layer.masksToBounds = originalValue
+		}
+		maskedViews = []
+		originalMasksToBoundsValues = []
+		// Without a matching willBegin, origShadowOpacity is still its
+		// default 0; restoring it would erase the artwork shadow.
+		guard transitionBegan else { return }
+		transitionBegan = false
 		if sourceView._isInheritedView {
 			objc_setAssociatedObject(sourceView.layer, &shouldIgnoreCornerAndShadowsSetKey, nil, .OBJC_ASSOCIATION_RETAIN)
 			sourceView.layer.shadowOpacity = origShadowOpacity

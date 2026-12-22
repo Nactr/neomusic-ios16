@@ -32,7 +32,7 @@ public enum FrontAMArtworkSize {
 
     init(resolvedGenerationSize: Int = 1024,
          backdropGenerationSize: Int = 2048,
-         imageCacheCostLimit: Int = 192 * 1_024 * 1_024,
+         imageCacheCostLimit: Int = 128 * 1_024 * 1_024,
          decode: @escaping @Sendable (URL, ImageSourceThumbnail.Size) async -> ImageSourceThumbnail.Decoded? = ArtworkDecoder.load) {
         self.resolvedGenerationSize = max(1, resolvedGenerationSize)
         self.backdropGenerationSize = max(1, backdropGenerationSize)
@@ -217,14 +217,74 @@ public enum FrontAMArtworkSize {
     }
 }
 
+/// Bounds concurrent artwork decoding. A fast scroll used to spawn an
+/// unbounded number of thumbnail decodes (plus kMeans backdrop extraction),
+/// saturating the SE3's cores and starving cell layout on the main thread.
+private final class ArtworkDecodeGate: @unchecked Sendable {
+    private let limit: Int
+    private var active = 0
+    private var waiters: [(UUID, CheckedContinuation<Bool, Never>)] = []
+    private let lock = NSLock()
+
+    init(limit: Int) { self.limit = max(1, limit) }
+
+    /// Returns false if the task was cancelled while waiting (no slot held).
+    func acquire() async -> Bool {
+        let id = UUID()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                lock.lock()
+                if active < limit, waiters.isEmpty {
+                    active += 1
+                    lock.unlock()
+                    continuation.resume(returning: true)
+                } else {
+                    waiters.append((id, continuation))
+                    lock.unlock()
+                }
+            }
+        } onCancel: {
+            lock.lock()
+            if let index = waiters.firstIndex(where: { $0.0 == id }) {
+                let continuation = waiters.remove(at: index).1
+                lock.unlock()
+                continuation.resume(returning: false)
+            } else {
+                lock.unlock()
+            }
+        }
+    }
+
+    func release() {
+        lock.lock()
+        if waiters.isEmpty {
+            active -= 1
+            lock.unlock()
+        } else {
+            // Slot transfers to the next waiter; `active` is unchanged.
+            let continuation = waiters.removeFirst().1
+            lock.unlock()
+            continuation.resume(returning: true)
+        }
+    }
+}
+
 private actor ArtworkDecoder {
+    private static let gate = ArtworkDecodeGate(limit: 4)
+
     @concurrent static func loadBackdrop(_ url: URL) async -> AlbumArtworkBackdrop? {
-        guard url.isFileURL, !Task.isCancelled, let data = try? Data(contentsOf: url) else { return nil }
+        guard url.isFileURL, !Task.isCancelled else { return nil }
+        guard await gate.acquire() else { return nil }
+        defer { gate.release() }
+        guard !Task.isCancelled, let data = try? Data(contentsOf: url) else { return nil }
         return AlbumArtworkBackdrop.extract(from: data)
     }
 
     @concurrent static func load(_ url: URL, size: ImageSourceThumbnail.Size) async -> ImageSourceThumbnail.Decoded? {
         guard url.isFileURL, !Task.isCancelled else { return nil }
+        guard await gate.acquire() else { return nil }
+        defer { gate.release() }
+        guard !Task.isCancelled else { return nil }
         return autoreleasepool { ImageSourceThumbnail.decode(at: url, size: size) }
     }
 }

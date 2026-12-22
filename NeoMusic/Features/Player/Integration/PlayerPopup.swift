@@ -16,6 +16,7 @@ struct PlayerPopup: ViewModifier {
     @Environment(\.immersiveCollectionDetailEnabled) private var immersiveModeEnabled
     @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var player: PlayerState
+    @EnvironmentObject private var library: PlayerLyricsController
 
     private var volumeSessionTaskID: Bool { isPresented && scenePhase == .active }
 
@@ -41,6 +42,15 @@ struct PlayerPopup: ViewModifier {
             } expandedContent: { active, dismiss in
                 PlayerNowPlayingHostView(onDismiss: dismiss, isActive: active,
                                          onPresentationColorSchemeChange: onPresentationColorSchemeChange)
+                    // Expanded content is hosted by LNPopupUI in a separate
+                    // UIHostingController; environment objects/values from
+                    // the presenting hierarchy do not cross into it, so
+                    // everything PlayerNowPlayingHostView reads must be
+                    // re-injected here (actions are injected by
+                    // FrontAMPlayerPopup).
+                    .environmentObject(player)
+                    .environmentObject(library)
+                    .environment(\.artworkLoadAction, loadArtwork)
                     .environment(\.immersiveCollectionDetailEnabled, immersiveModeEnabled)
                     .modifier(OptionalPlayerToastModifier(toasts: active ? toasts : nil, openRoute: openToastRoute))
             })

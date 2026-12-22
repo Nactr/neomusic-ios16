@@ -185,11 +185,7 @@
             throw AutoMixAnalysisError.graphUnavailable
         }
         engine.attach(player)
-        do { try engine.connectNode(player, to: slot.inlet, format: format) }
-        catch {
-            engine.detach(player)
-            throw error
-        }
+        engine.connect(player, to: slot.inlet, format: format)
     }
 
     func promoteAutoMixAlternative(_ player: AVAudioPlayerNode, replacing source: AVAudioSourceNode,
@@ -218,14 +214,8 @@
         let limiter = AVAudioUnitEffect(audioComponentDescription: description)
         engine.attach(bus)
         engine.attach(limiter)
-        do {
-            try engine.connectNode(limiter, to: engine.mainMixerNode, format: format)
-            try engine.connectNode(bus, to: limiter, format: format)
-        } catch {
-            engine.detach(bus)
-            engine.detach(limiter)
-            throw error
-        }
+        engine.connect(limiter, to: engine.mainMixerNode, format: format)
+        engine.connect(bus, to: limiter, format: format)
         mixBus = bus
         limiterNode = limiter
         return bus
@@ -234,7 +224,7 @@
     nonisolated init(
         startEngine: @escaping @PlaybackAudioActor @Sendable (AVAudioEngine) throws -> Void = { try $0.start() },
         connectPlaybackNode: @escaping @PlaybackAudioActor @Sendable (AVAudioEngine, AVAudioNode, AVAudioNode, AVAudioFormat?) throws -> Void = {
-            try $0.connectNode($1, to: $2, format: $3)
+            $0.connect($1, to: $2, format: $3)
         },
         hardwareSampleRate: (@PlaybackAudioActor @Sendable (AVAudioEngine) -> Double)? = nil
     ) {
@@ -316,14 +306,13 @@
         let format = engine.mainMixerNode.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { return }
         let bufferSize: AVAudioFrameCount = 1024
-        do {
-            try engine.mainMixerNode.installAudioTap(onBus: 0, bufferSize: bufferSize, format: format) { [analyzer] buffer, _ in
-                analyzer.consume(buffer)
-            }
-            tapInstalled = true
-        } catch {
-            AppLogger.failure(AppLogger.playback, "spectrum.tap.install", error: error)
+        // iOS 16 installTap(onBus:bufferSize:format:block:) does not throw
+        // (installAudioTap/AVReadOnlyAudioPCMBuffer are newer); the
+        // tapInstalled guard above prevents a double-install exception.
+        engine.mainMixerNode.installTap(onBus: 0, bufferSize: bufferSize, format: format) { [analyzer] buffer, _ in
+            analyzer.consume(buffer)
         }
+        tapInstalled = true
     }
 }
 
@@ -341,12 +330,8 @@ final class ThreadSafeSpectrumAnalyzer: @unchecked Sendable {
         deinit { raw.removeConsumer() }
     }
 
-    func consume(_ buffer: AVReadOnlyAudioPCMBuffer) {
-        let frameCount = AVAudioFrameCount(buffer.frameLength)
-        let format = buffer.format
-        buffer.withUnsafeAudioBufferList { buffers in
-            raw.consume(buffers, frameCount: frameCount, format: format)
-        }
+    func consume(_ buffer: AVAudioPCMBuffer) {
+        raw.consume(buffer.audioBufferList, frameCount: buffer.frameLength, format: buffer.format)
     }
 
     func level(at index: Int) -> Float {

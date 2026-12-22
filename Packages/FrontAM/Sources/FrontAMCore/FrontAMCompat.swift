@@ -517,13 +517,21 @@ public final class FrontAMUncheckedBox<T>: @unchecked Sendable {
 
 /// iOS 16 approximation of `withTransaction(_:_:)`: honors
 /// `disablesAnimations`, otherwise runs the body as-is.
+///
+/// `body` is non-escaping, matching the system signature, so callers in
+/// classes may reference `self` implicitly. `performWithoutAnimation`
+/// takes an escaping closure, so the body is boxed via
+/// `withoutActuallyEscaping`; it still runs synchronously before this
+/// function returns and never actually escapes.
 public func withTransaction<Result>(_ transaction: Transaction,
-                                    _ body: @escaping () throws -> Result) rethrows -> Result {
+                                    _ body: () throws -> Result) rethrows -> Result {
     if transaction.disablesAnimations {
-        let bodyBox = FrontAMUncheckedBox(body)
         let outcomeBox = FrontAMUncheckedBox<Swift.Result<Result, Error>?>(nil)
-        UIView.performWithoutAnimation { outcomeBox.value = Swift.Result { try bodyBox.value() } }
-        return try! outcomeBox.value!.get()
+        withoutActuallyEscaping(body) { escapable in
+            let bodyBox = FrontAMUncheckedBox(escapable)
+            UIView.performWithoutAnimation { outcomeBox.value = Swift.Result { try bodyBox.value() } }
+        }
+        return try! outcomeBox.value!.get() // body is non-throwing at all call sites; rethrows cannot rethrow a captured error
     }
     return try body()
 }

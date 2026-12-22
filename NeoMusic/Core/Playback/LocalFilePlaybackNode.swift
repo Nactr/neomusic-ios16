@@ -219,7 +219,7 @@
     private func startEngineAndNodeIfNeeded(atHostTime hostTime: UInt64? = nil) {
         do {
             try graph.startIfNeeded()
-            try playerNode.playAudio(at: hostTime.map { AVAudioTime(hostTime: $0) })
+            playerNode.play(at: hostTime.map { AVAudioTime(hostTime: $0) })
             isPlayingState = true
         } catch {
             let position = currentTime

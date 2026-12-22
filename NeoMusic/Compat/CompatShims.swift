@@ -5,6 +5,15 @@
 // SwiftUI names (ContentUnavailableView, contentMargins, ...), so app-side
 // shims with the same names would be ambiguous in files importing FrontAMCore.
 //
+// FrontAMCore is re-exported app-wide (`@_exported import` in
+// NeoMusic/App/FeatureModules.swift), so where FrontAMCore already provides
+// an equivalent shim — onChangeCompat, contentMarginsCompat,
+// scrollTargetLayoutCompat, scrollPositionCompat, scrollClipDisabledCompat —
+// the app target deliberately does not redefine it; call sites resolve to
+// the FrontAMCore version. Only shims FrontAMCore lacks (or whose app-side
+// signature/semantics differ, e.g. the no-argument scrollTargetBehaviorCompat
+// and the key-window-based containerRelativeFrameCompat) live below.
+//
 // Degradation policy (approved): glass -> material, zoom -> fade, paging /
 // scroll-target behaviour -> plain scrolling, presentation sizing -> default
 // sheet sizing. Compile-and-work on iOS 16 first, visual parity second.
@@ -230,68 +239,11 @@ extension CompatContentUnavailableView where LabelContent == Label<Text, Image>,
 
 // MARK: - View modifier shims
 
-enum CompatContentMarginsPlacement {
-    case scrollContent
-    case scrollIndicators
-}
-
-private struct OnChangeCompatModifier<Value: Equatable>: ViewModifier {
-    let value: Value
-    let initial: Bool
-    let action: (Value, Value) -> Void
-    @State private var previous: Value?
-
-    func body(content: Content) -> some View {
-        content
-            .onChange(of: value) { newValue in
-                action(previous ?? newValue, newValue)
-                previous = newValue
-            }
-            .onAppear {
-                if previous == nil {
-                    previous = value
-                    if initial {
-                        action(value, value)
-                    }
-                }
-            }
-    }
-}
-
 extension View {
-    /// Two-parameter `onChange(of:initial:)` (iOS 17) replacement.
-    func onChangeCompat<Value: Equatable>(of value: Value, initial: Bool = false,
-                                          perform action: @escaping (Value, Value) -> Void) -> some View {
-        modifier(OnChangeCompatModifier(value: value, initial: initial, action: action))
-    }
-
-    /// Zero-parameter `onChange(of:initial:)` (iOS 17) replacement.
-    func onChangeCompat<Value: Equatable>(of value: Value, initial: Bool = false,
-                                          perform action: @escaping () -> Void) -> some View {
-        modifier(OnChangeCompatModifier(value: value, initial: initial) { _, _ in action() })
-    }
-
-    /// `contentMargins(_:_:for:)` (iOS 17) approximation: plain padding.
-    /// Scroll content no longer scrolls under the margin; acceptable
-    /// degradation, keeps the resting layout identical.
-    func contentMarginsCompat(_ edges: Edge.Set, _ length: CGFloat?,
-                              for placement: CompatContentMarginsPlacement) -> some View {
-        padding(edges, length ?? 0)
-    }
-
-    /// `scrollTargetLayout()` (iOS 17): no-op, plain scrolling.
-    func scrollTargetLayoutCompat() -> some View { self }
-
     /// `scrollTargetBehavior(.viewAligned)` (iOS 17): no-op, no paging snap.
+    /// FrontAMCore's version requires a behavior argument, so this
+    /// no-argument form is unambiguous.
     func scrollTargetBehaviorCompat() -> some View { self }
-
-    /// `scrollPosition(id:anchor:)` (iOS 17): no-op. The bound ID is still
-    /// maintained by callers, it just no longer drives the scroll offset.
-    func scrollPositionCompat<ID: Hashable>(id: Binding<ID?>, anchor: UnitPoint? = nil) -> some View { self }
-
-    /// `scrollClipDisabled()` (iOS 17): no-op, content clips to the scroll
-    /// view bounds as on iOS 16.
-    func scrollClipDisabledCompat() -> some View { self }
 
     /// `listSectionSpacing(_:)` (iOS 17): no-op, default section spacing.
     func listSectionSpacingCompat(_ spacing: CGFloat) -> some View { self }
@@ -302,6 +254,9 @@ extension View {
     /// `containerRelativeFrame(_:alignment:_:)` (iOS 17) approximation using
     /// the key window width. Exact for full-width containers (the only use:
     /// home song columns); approximate in split view / popovers.
+    /// Kept app-side (FrontAMCore's version measures the screen instead);
+    /// the `(CGFloat, Axis.Set)` closure distinguishes it from FrontAMCore's
+    /// `(CGFloat, Axis)` form.
     func containerRelativeFrameCompat(_ axes: Axis.Set, alignment: Alignment = .center,
                                       _ length: @escaping (CGFloat, Axis.Set) -> CGFloat) -> some View {
         let containerWidth = MainActor.assumeIsolated {

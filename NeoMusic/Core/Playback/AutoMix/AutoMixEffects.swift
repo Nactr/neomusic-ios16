@@ -15,15 +15,11 @@ import AVFoundation
     init(engine: AVAudioEngine, source: AVAudioNode, format: AVAudioFormat, destination: AVAudioMixerNode) throws {
         let nodes: [AVAudioNode] = [pitch, eq, output]
         for node in nodes { engine.attach(node) }
-        do {
-            try engine.connectNode(output, to: destination, format: format)
-            try engine.connectNode(eq, to: output, format: format)
-            try engine.connectNode(pitch, to: eq, format: format)
-            try engine.connectNode(source, to: pitch, format: format)
-        } catch {
-            for node in nodes { engine.detach(node) }
-            throw error
-        }
+        // iOS 16 connect(_:to:format:) does not throw (connectNode is newer).
+        engine.connect(output, to: destination, format: format)
+        engine.connect(eq, to: output, format: format)
+        engine.connect(pitch, to: eq, format: format)
+        engine.connect(source, to: pitch, format: format)
         for (band, frequency) in zip(eq.bands, [Float(120), 1500, 7000]) {
             band.filterType = .parametric
             band.frequency = frequency

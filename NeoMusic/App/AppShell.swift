@@ -57,51 +57,34 @@ struct AppShell<Library: View>: View {
     var body: some View {
         FrontAMShell(isPlayerPresented: $isPlayerPresented, currentRoute: { currentNavigation.topRoute },
                      openInCurrentTab: openInCurrentTab) { openFromPlayer, popupClosed in
-            LibraryAppTabs(selection: $selection,
-                library: library.libraryToasts(toasts).playlistDeletionConfirmation(playlistLibrary),
-                destination: { route in
-                    AnyView(LibraryStartupContent(runtime: libraryRuntime) {
-                        (artists?.destination(route) ?? detailDestination(route)).libraryToasts(toasts)
-                    })
-                },
-                initialPath: libraryPath, colorScheme: chromeColorScheme,
-                homeContent: AnyView(
-                    NeoMusicHomeFeedView(model: home?.model ?? emptyHome,
-                                         heroModel: home?.heroDeckModel ?? emptyHeroDeck)
-                        .libraryToasts(toasts)
-                ),
-                homeDestination: { AnyView((artists?.destination($0) ?? home?.destination(for: $0) ?? detailDestination($0)).libraryToasts(toasts)) },
-                searchContent: effectiveSearchContent, searchDestination: searchDestination ?? searchDetail,
-                sectionNavigation: tabNavigations.navigation(for:), playlistTabs: playlistTabItems,
-                onSidebarVisibilityChange: { isSidebarVisible = $0 })
+            shellContent(openFromPlayer: openFromPlayer, popupClosed: popupClosed)
+        }
+    }
+
+    // The tab shell plus its presentation/environment modifiers, staged as
+    // separate sub-expressions: as a single modifier chain this exceeded
+    // the type-checker's time budget.
+    private func shellContent(openFromPlayer: @escaping (LibraryRoute, LibraryNavigationPreview?) -> Void,
+                              popupClosed: @escaping () -> Void) -> some View {
+        let tabs = LibraryAppTabs(
+            selection: $selection,
+            library: libraryTabContent,
+            destination: libraryDestination,
+            initialPath: libraryPath, colorScheme: chromeColorScheme,
+            homeContent: homeTabContent,
+            homeDestination: homeDestination,
+            searchContent: effectiveSearchContent, searchDestination: searchDestination ?? searchDetail,
+            sectionNavigation: tabNavigations.navigation(for:), playlistTabs: playlistTabItems,
+            onSidebarVisibilityChange: { isSidebarVisible = $0 }
+        )
+        let withSheets = tabs
             .environment(\.frontAMSidebarVisible, isSidebarVisible)
             .onChangeCompat(of: playlistTabItems.map(\.id)) { _, ids in
                 tabNavigations.prunePlaylists(keeping: Set(ids))
             }
             .ignoresSafeArea()
-            .sheet(isPresented: loginPresentation) {
-                AccountPage(account: account, initialRoute: .login, onLoginCompleted: finishSuccessfulLogin)
-                    .preferredColorScheme(presentationColorScheme)
-                    .presentationSizingCompat()
-            }
-            .sheet(isPresented: $showsAudioQualitySettings) {
-                if let music = account.music {
-                    NavigationStack {
-                        MusicQualitySettingsPage(music: music, downloads: account.downloads)
-                            .toolbar {
-                                ToolbarItem(placement: .topBarTrailing) {
-                                    Button("关闭", systemImage: "xmark") {
-                                        showsAudioQualitySettings = false
-                                    }
-                                }
-                            }
-                    }
-                    .modifier(MusicQualityFeedback())
-                    .environment(\.songRowPlayback, nowPlaying)
-                    .environment(\.libraryToastCenter, toasts)
-                    .preferredColorScheme(presentationColorScheme)
-                }
-            }
+            .sheet(isPresented: loginPresentation) { loginSheet }
+            .sheet(isPresented: $showsAudioQualitySettings) { audioQualitySheet }
             .onChangeCompat(of: artworkSessions) { previous, current in
                 LocalArtworkImages.removeResolvedArtwork(sessions: previous.subtracting(current))
             }
@@ -116,6 +99,7 @@ struct AppShell<Library: View>: View {
                 home?.openNowPlaying = { isPlayerPresented = true }
             }
             .libraryToastFeedback(toasts)
+        let configured = withSheets
             .addToPlaylistSheet(playlistLibrary, toasts: toasts, colorScheme: chromeColorScheme)
             .moveToFolderSheet(playlistLibrary, colorScheme: presentationColorScheme)
             .playlistEditSheet(playlistLibrary, songs: playlistEditorSongs, colorScheme: presentationColorScheme)
@@ -137,6 +121,7 @@ struct AppShell<Library: View>: View {
                 openAudioQuality: { showsAudioQualitySettings = true },
                 make: makePlayerActions
             ))
+        return configured
             .onChangeCompat(of: playlistLibrary.pendingAddition != nil) { _, pending in
                 if pending { isPlayerPresented = false }
             }
@@ -168,16 +153,74 @@ struct AppShell<Library: View>: View {
                 guard nowPlaying?.hasCurrent == true else { return }
                 isPlayerPresented.toggle()
             }
-            .nativeAlert("无法播放", message: nowPlaying?.errorMessage, isPresented: Binding(
-                get: { nowPlaying?.errorMessage != nil },
-                set: { if !$0 { nowPlaying?.errorMessage = nil } }
-            ), colorScheme: presentationColorScheme, actions: [
-                NativeAlertAction("重试", style: .default) {
-                    nowPlaying?.retryCurrentPlayback()
-                },
-                NativeAlertAction("好", style: .cancel),
-            ])
+            .nativeAlert("无法播放", message: nowPlaying?.errorMessage,
+                         isPresented: playbackErrorPresentation,
+                         colorScheme: presentationColorScheme,
+                         actions: playbackErrorActions)
+    }
+
+    private var libraryTabContent: some View {
+        library.libraryToasts(toasts).playlistDeletionConfirmation(playlistLibrary)
+    }
+
+    private func libraryDestination(_ route: LibraryRoute) -> AnyView {
+        AnyView(LibraryStartupContent(runtime: libraryRuntime) {
+            (artists?.destination(route) ?? detailDestination(route)).libraryToasts(toasts)
+        })
+    }
+
+    private var homeTabContent: AnyView {
+        AnyView(
+            NeoMusicHomeFeedView(model: home?.model ?? emptyHome,
+                                 heroModel: home?.heroDeckModel ?? emptyHeroDeck)
+                .libraryToasts(toasts)
+        )
+    }
+
+    private func homeDestination(_ route: LibraryRoute) -> AnyView {
+        AnyView((artists?.destination(route) ?? home?.destination(for: route) ?? detailDestination(route)).libraryToasts(toasts))
+    }
+
+    private var loginSheet: some View {
+        AccountPage(account: account, initialRoute: .login, onLoginCompleted: finishSuccessfulLogin)
+            .preferredColorScheme(presentationColorScheme)
+            .presentationSizingCompat()
+    }
+
+    @ViewBuilder
+    private var audioQualitySheet: some View {
+        if let music = account.music {
+            NavigationStack {
+                MusicQualitySettingsPage(music: music, downloads: account.downloads)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("关闭", systemImage: "xmark") {
+                                showsAudioQualitySettings = false
+                            }
+                        }
+                    }
+            }
+            .modifier(MusicQualityFeedback())
+            .environment(\.songRowPlayback, nowPlaying)
+            .environment(\.libraryToastCenter, toasts)
+            .preferredColorScheme(presentationColorScheme)
         }
+    }
+
+    private var playbackErrorPresentation: Binding<Bool> {
+        Binding(
+            get: { nowPlaying?.errorMessage != nil },
+            set: { if !$0 { nowPlaying?.errorMessage = nil } }
+        )
+    }
+
+    private var playbackErrorActions: [NativeAlertAction] {
+        [
+            NativeAlertAction("重试", style: .default) {
+                nowPlaying?.retryCurrentPlayback()
+            },
+            NativeAlertAction("好", style: .cancel),
+        ]
     }
 
     private var loginPresentation: Binding<Bool> {

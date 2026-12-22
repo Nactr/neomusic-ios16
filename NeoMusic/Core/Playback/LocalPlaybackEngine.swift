@@ -146,17 +146,17 @@ struct PlaybackResource: Sendable {
         }
 
         let session = AVAudioSession.sharedInstance()
-        notifications.append(NotificationCenter.default.addObserver(forName: AVAudioSession.didBecomeInactiveNotification, object: session, queue: .main) { [weak self] note in
-            guard let context = note.userInfo?[AVAudioSession.deactivationContextKey] as? AVAudioSession.DeactivationContext,
-                  context.source == .system else { return }
+        // iOS 16 fallback for the iOS 26 didBecomeInactive/resumption
+        // notifications: the classic interruption notification carries the
+        // same began/ended + shouldResume signal (without the deactivation
+        // source distinction).
+        notifications.append(NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: session, queue: .main) { [weak self] note in
+            guard let rawType = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: rawType) else { return }
+            let rawOptions = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+            let shouldResume = AVAudioSession.InterruptionOptions(rawValue: rawOptions).contains(.shouldResume)
             MainActor.assumeIsolated {
-                self?.handleInterruption(began: true)
-            }
-        })
-        notifications.append(NotificationCenter.default.addObserver(forName: AVAudioSession.resumptionRecommendationNotification, object: session, queue: .main) { [weak self] note in
-            guard let context = note.userInfo?[AVAudioSession.resumptionContextKey] as? AVAudioSession.ResumptionContext else { return }
-            MainActor.assumeIsolated {
-                self?.handleInterruption(began: false, shouldResume: context.recommendation == .shouldResume)
+                self?.handleInterruption(began: type == .began, shouldResume: shouldResume)
             }
         })
         notifications.append(NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: nil) { [weak self, weak backend] note in
@@ -771,7 +771,10 @@ private enum PlaybackAudioSessionCoordinator {
             try session.setCategory(.playback, mode: .default, policy: .longFormAudio)
         }
         try Task.checkCancellation()
-        return try await session.activate()
+        // activate(options:) is unavailable on iOS; setActive throws instead
+        // of returning false when activation is declined.
+        try session.setActive(true)
+        return true
     }
 
     private static func runSerialized<T: Sendable>(

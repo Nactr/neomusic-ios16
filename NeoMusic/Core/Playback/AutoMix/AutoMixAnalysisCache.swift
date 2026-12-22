@@ -162,7 +162,9 @@ actor AutoMixAnalysisCache {
                 }
                 if var job = pending[key] {
                     job.waiters[waiter] = continuation
-                    job.task.escalatePriority(to: Task.currentPriority)
+                    if #available(iOS 26.0, *) {
+                        job.task.escalatePriority(to: Task.currentPriority)
+                    }
                     pending[key] = job
                     return
                 }

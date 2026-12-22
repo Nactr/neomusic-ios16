@@ -17,126 +17,44 @@ struct NeoMusicHomeFeedView: View {
         return model.quickActions.map(HomeHeroDeckItem.quickAction)
     }
 
+    // Staged as separate sub-expressions/subviews: as one expression this
+    // body exceeded the type-checker's time budget.
     var body: some View {
-        let isRegular = sizeClass == .regular
-        let margin = HomeMetrics.margin(isRegular: isRegular)
-        let cardSpacing = HomeMetrics.cardSpacing(isRegular: isRegular)
+        let isRegular: Bool = sizeClass == .regular
+        let margin: CGFloat = HomeMetrics.margin(isRegular: isRegular)
+        let cardSpacing: CGFloat = HomeMetrics.cardSpacing(isRegular: isRegular)
+        return feedScrollView(isRegular: isRegular, margin: margin, cardSpacing: cardSpacing)
+            .refreshable { await model.refresh() }
+            .environment(\.songMenuActions, heroModel.songMenuActions)
+            .onChangeCompat(of: model.quickActionRoute, initial: true) { _, route in
+                guard let route else { return }
+                let sourceProvider = quickActionSource
+                let preview = model.quickActionPreview
+                model.quickActionRoute = nil
+                model.quickActionPreview = nil
+                quickActionSource = nil
+                if let preview { openRoute(route, preview: preview, sourceProvider: sourceProvider ?? { nil }) }
+                else if let sourceProvider { openRoute(route, sourceProvider: sourceProvider) }
+                else { openRoute(route) }
+            }
+            .accessibilityIdentifier("home.feed")
+            .background(Color(.systemBackground))
+            .libraryNavigationTitle("主页")
+            .libraryHomeNavigation(title: "主页")
+            .toolbar { AccountToolbar() }
+    }
+
+    private func feedScrollView(isRegular: Bool, margin: CGFloat, cardSpacing: CGFloat) -> some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: HomeMetrics.sectionSpacing(isRegular: isRegular)) {
                 if model.isGuest {
-                    HStack(spacing: 16) {
-                        Text("登录，发现为你推荐的音乐").font(.subheadline).foregroundStyle(.secondary)
-                        Spacer(minLength: 0)
-                        Button("登录", action: model.login).font(.subheadline.weight(.semibold))
-                    }
-                    .padding(.horizontal, margin)
+                    guestBanner(margin: margin)
                 }
                 if !displayedHeroItems.isEmpty {
-                    ScrollView(.horizontal) {
-                        LazyHStack(spacing: cardSpacing) {
-                            ForEach(displayedHeroItems) { entry in
-                                switch entry {
-                                case .quickAction(let item):
-                                    HomeQuickActionCard(
-                                        item: item,
-                                        state: model.quickActionStates[item.action] ?? .idle,
-                                        sources: artworkSources,
-                                        sourceID: "\(model.navigationOwnerID ?? "public"):quick:\(item.id)",
-                                        allowsImmediateFeedback: false,
-                                        captureSource: { quickActionSource = $0 }
-                                    ) {
-                                        model.performQuickAction(item.action)
-                                    }
-                                    .id(entry.id)
-                                case .coverCard(let card):
-                                    HomeFeaturedCoverHeroCard(
-                                        card: card,
-                                        similarState: model.quickActionStates[.similarSongs] ?? .idle,
-                                        ownerID: model.navigationOwnerID,
-                                        sources: artworkSources,
-                                        sourceID: "\(model.navigationOwnerID ?? "public"):hero:\(card.id)",
-                                        prepareNavigation: model.prepareNavigation,
-                                        playSimilarSeed: heroModel.playSimilarSeed
-                                    )
-                                    .id(entry.id)
-                                case .similarArtists(let card):
-                                    HomeSimilarArtistsHeroCard(
-                                        card: card,
-                                        state: heroModel.similarArtistStates[card.id] ?? .idle
-                                    ) {
-                                        heroModel.playSimilarArtists(card.id, card.artistIDs, card.title)
-                                    }
-                                    .id(entry.id)
-                                case .similarSongs(let card):
-                                    HomeSimilarSongsHeroCard(
-                                        card: card,
-                                        state: heroModel.similarArtistStates[card.id] ?? .idle
-                                    ) {
-                                        heroModel.playSimilarSongs(card.id, card.songIDs, card.title)
-                                    }
-                                    .id(entry.id)
-                                case .radarPlaylist(let card):
-                                    HomeRadarPlaylistHeroCard(
-                                        card: card,
-                                        ownerID: model.navigationOwnerID,
-                                        sources: artworkSources,
-                                        sourceID: "\(model.navigationOwnerID ?? "public"):hero:\(card.id)",
-                                        prepareNavigation: model.prepareNavigation
-                                    )
-                                    .id(entry.id)
-                                case .placeholder(let card):
-                                    HomeHeroPlaceholderHeroCard(card: card)
-                                        .id(entry.id)
-                                }
-                            }
-                        }
-                        .scrollTargetLayoutCompat()
-                    }
-                    .contentMarginsCompat(.horizontal, margin, for: .scrollContent)
-                    .scrollTargetBehaviorCompat()
-                    .scrollIndicators(.hidden)
-                    .scrollClipDisabledCompat()
-                    .scrollPositionCompat(id: $heroScrollID, anchor: .leading)
-                    .onChangeCompat(of: displayedHeroItems.map(\.id), initial: true) { _, ids in
-                        guard let firstID = ids.first else {
-                            heroScrollID = nil
-                            return
-                        }
-                        if heroScrollID == nil || !ids.contains(where: { $0 == heroScrollID }) {
-                            heroScrollID = firstID
-                        }
-                    }
-                    .accessibilityIdentifier("home.quick-actions")
+                    heroShelf(margin: margin, cardSpacing: cardSpacing)
                 }
-                ForEach(model.feedIssues.filter { $0.sectionID == nil }) { issue in
-                    HomeFeedIssueRow(issue: issue) { await model.retryIssue(issue.id) }
-                        .padding(.horizontal, margin)
-                }
-                ForEach(model.sections) { section in
-                    if let memory = heroModel.memorySections[section.id] {
-                        HomeMemoryPlaylistShelf(
-                            section: memory,
-                            ownerID: model.navigationOwnerID,
-                            sources: artworkSources,
-                            prepareNavigation: model.prepareNavigation
-                        )
-                    } else if let placeholder = heroModel.placeholderSections[section.id] {
-                        HomePlaceholderShelf(section: placeholder)
-                    } else {
-                        let issue = model.feedIssues.first { $0.sectionID == section.id }
-                        NeoMusicHomeContentShelf(
-                            section: section,
-                            issue: issue,
-                            ownerID: model.navigationOwnerID,
-                            sources: artworkSources,
-                            feedSongsByID: heroModel.feedSongsByID,
-                            prepareNavigation: model.prepareNavigation,
-                            retry: { if let issue { await model.retryIssue(issue.id) } }
-                        ) { item in
-                            model.play(section.id, item.id)
-                        }
-                    }
-                }
+                feedIssues(margin: margin)
+                feedSections
                 if model.isLoading && model.sections.isEmpty {
                     ProgressView().frame(maxWidth: .infinity).padding()
                 }
@@ -144,24 +62,138 @@ struct NeoMusicHomeFeedView: View {
             .padding(.top, 15)
             .padding(.bottom, isRegular ? 88 : 24)
         }
-        .refreshable { await model.refresh() }
-        .environment(\.songMenuActions, heroModel.songMenuActions)
-        .onChangeCompat(of: model.quickActionRoute, initial: true) { _, route in
-            guard let route else { return }
-            let sourceProvider = quickActionSource
-            let preview = model.quickActionPreview
-            model.quickActionRoute = nil
-            model.quickActionPreview = nil
-            quickActionSource = nil
-            if let preview { openRoute(route, preview: preview, sourceProvider: sourceProvider ?? { nil }) }
-            else if let sourceProvider { openRoute(route, sourceProvider: sourceProvider) }
-            else { openRoute(route) }
+    }
+
+    private func guestBanner(margin: CGFloat) -> some View {
+        HStack(spacing: 16) {
+            Text("登录，发现为你推荐的音乐").font(.subheadline).foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+            Button("登录", action: model.login).font(.subheadline.weight(.semibold))
         }
-        .accessibilityIdentifier("home.feed")
-        .background(Color(.systemBackground))
-        .libraryNavigationTitle("主页")
-        .libraryHomeNavigation(title: "主页")
-        .toolbar { AccountToolbar() }
+        .padding(.horizontal, margin)
+    }
+
+    private func heroShelf(margin: CGFloat, cardSpacing: CGFloat) -> some View {
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: cardSpacing) {
+                ForEach(displayedHeroItems) { entry in
+                    heroCard(entry)
+                }
+            }
+            .scrollTargetLayoutCompat()
+        }
+        .contentMarginsCompat(.horizontal, margin, for: .scrollContent)
+        .scrollTargetBehaviorCompat()
+        .scrollIndicators(.hidden)
+        .scrollClipDisabledCompat()
+        .scrollPositionCompat(id: $heroScrollID, anchor: .leading)
+        .onChangeCompat(of: displayedHeroItems.map(\.id), initial: true) { _, ids in
+            guard let firstID = ids.first else {
+                heroScrollID = nil
+                return
+            }
+            if heroScrollID == nil || !ids.contains(where: { $0 == heroScrollID }) {
+                heroScrollID = firstID
+            }
+        }
+        .accessibilityIdentifier("home.quick-actions")
+    }
+
+    @ViewBuilder
+    private func heroCard(_ entry: HomeHeroDeckItem) -> some View {
+        switch entry {
+        case .quickAction(let item):
+            HomeQuickActionCard(
+                item: item,
+                state: model.quickActionStates[item.action] ?? .idle,
+                sources: artworkSources,
+                sourceID: "\(model.navigationOwnerID ?? "public"):quick:\(item.id)",
+                allowsImmediateFeedback: false,
+                captureSource: { quickActionSource = $0 }
+            ) {
+                model.performQuickAction(item.action)
+            }
+            .id(entry.id)
+        case .coverCard(let card):
+            HomeFeaturedCoverHeroCard(
+                card: card,
+                similarState: model.quickActionStates[.similarSongs] ?? .idle,
+                ownerID: model.navigationOwnerID,
+                sources: artworkSources,
+                sourceID: "\(model.navigationOwnerID ?? "public"):hero:\(card.id)",
+                prepareNavigation: model.prepareNavigation,
+                playSimilarSeed: heroModel.playSimilarSeed
+            )
+            .id(entry.id)
+        case .similarArtists(let card):
+            HomeSimilarArtistsHeroCard(
+                card: card,
+                state: heroModel.similarArtistStates[card.id] ?? .idle
+            ) {
+                heroModel.playSimilarArtists(card.id, card.artistIDs, card.title)
+            }
+            .id(entry.id)
+        case .similarSongs(let card):
+            HomeSimilarSongsHeroCard(
+                card: card,
+                state: heroModel.similarArtistStates[card.id] ?? .idle
+            ) {
+                heroModel.playSimilarSongs(card.id, card.songIDs, card.title)
+            }
+            .id(entry.id)
+        case .radarPlaylist(let card):
+            HomeRadarPlaylistHeroCard(
+                card: card,
+                ownerID: model.navigationOwnerID,
+                sources: artworkSources,
+                sourceID: "\(model.navigationOwnerID ?? "public"):hero:\(card.id)",
+                prepareNavigation: model.prepareNavigation
+            )
+            .id(entry.id)
+        case .placeholder(let card):
+            HomeHeroPlaceholderHeroCard(card: card)
+                .id(entry.id)
+        }
+    }
+
+    private func feedIssues(margin: CGFloat) -> some View {
+        ForEach(model.feedIssues.filter { $0.sectionID == nil }) { issue in
+            HomeFeedIssueRow(issue: issue) { await model.retryIssue(issue.id) }
+                .padding(.horizontal, margin)
+        }
+    }
+
+    private var feedSections: some View {
+        ForEach(model.sections) { section in
+            feedSection(section)
+        }
+    }
+
+    @ViewBuilder
+    private func feedSection(_ section: HomeContentSection) -> some View {
+        if let memory = heroModel.memorySections[section.id] {
+            HomeMemoryPlaylistShelf(
+                section: memory,
+                ownerID: model.navigationOwnerID,
+                sources: artworkSources,
+                prepareNavigation: model.prepareNavigation
+            )
+        } else if let placeholder = heroModel.placeholderSections[section.id] {
+            HomePlaceholderShelf(section: placeholder)
+        } else {
+            let issue = model.feedIssues.first { $0.sectionID == section.id }
+            NeoMusicHomeContentShelf(
+                section: section,
+                issue: issue,
+                ownerID: model.navigationOwnerID,
+                sources: artworkSources,
+                feedSongsByID: heroModel.feedSongsByID,
+                prepareNavigation: model.prepareNavigation,
+                retry: { if let issue { await model.retryIssue(issue.id) } }
+            ) { item in
+                model.play(section.id, item.id)
+            }
+        }
     }
 }
 
@@ -312,7 +344,8 @@ private struct NeoMusicHomeContentShelf: View {
                                 }
                             }
                         }
-                        .containerRelativeFrameCompat(.horizontal) { width, _ in
+                        // Explicit Axis.Set selects the app-side shim over FrontAMCore's (CGFloat, Axis) form.
+                        .containerRelativeFrameCompat(.horizontal) { (width: CGFloat, _: Axis.Set) in
                             HomeMetrics.songColumnWidth(containerWidth: width, isRegular: isRegular)
                         }
                     }
